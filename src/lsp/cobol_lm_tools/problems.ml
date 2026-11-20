@@ -69,7 +69,7 @@ let severity_name : DiagnosticSeverity.t option -> string = function
   | Some Information -> "info"
   | Some Hint | None -> "hint"
 
-let diagnostics registry args =
+let diagnostics { registry; _ } args =
   let all = all_diagnostics registry in
   let scope, diags =
     match file_uri registry args with
@@ -117,7 +117,7 @@ let diagnostics registry args =
       Fmt.flush ppf ();
       Buffer.contents buf
 
-let definition =
+let definition ~with_editor:_ =
   {
     name = "superbol_cobol_diagnostics";
     display_name = "COBOL Problems";
@@ -134,6 +134,6 @@ let definition =
                          file, it lists the problems of every COBOL file of \
                          the workspace that SuperBOL has analyzed.";
     input_schema = schema [
-        file_path_property ~default:"every analyzed file of the workspace";
+        file_path_property () ~default:"every analyzed file of the workspace";
       ];
   }

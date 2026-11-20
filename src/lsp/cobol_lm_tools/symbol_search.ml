@@ -36,7 +36,7 @@ let describe_symbol_kind (s: SymbolInformation.t) =
 
 let default_symbol_limit = 50
 
-let find_symbol registry args =
+let find_symbol { registry; _ } args =
   let query = match string_arg "query" args with
     | None | Some "" -> fail "No query was given."
     | Some q -> q
@@ -65,7 +65,7 @@ let find_symbol registry args =
       Fmt.flush ppf ();
       Buffer.contents buf
 
-let definition =
+let definition ~with_editor:_ =
   {
     name = "superbol_cobol_find_symbol";
     display_name = "Find COBOL Symbol";
