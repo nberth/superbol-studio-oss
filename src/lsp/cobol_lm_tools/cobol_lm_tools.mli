@@ -18,9 +18,9 @@
 
     Extension libraries may give more tools (see {!extensions}). *)
 
-(** What tools share: helpers to read their inputs, format their outputs,
-    and find the documents they work on.  Exported for extension libraries to
-    define their own tools. *)
+(** What tools share: their environment, helpers to read their inputs, format
+    their outputs, and find the documents they work on.  Exported for
+    extension libraries to define their own tools. *)
 module Tool = Tool
 
 (** Definition of a tool, as clients expose it. *)
@@ -37,14 +37,15 @@ type tool = Tool.tool =
 
 (** {2 Extensions} *)
 
-(** Implementation of a tool: its definition, and [run registry arguments]
-    that gives its output, as text for language models.  [run] raises
-    {!Tool.Tool_error} with a message for the language model when its
+(** Implementation of a tool.  [definition ~with_editor] gives its definition,
+    whose descriptions do not refer to an editor unless [with_editor] holds.
+    [run env arguments] gives its output, as text for language models; it
+    raises {!Tool.Tool_error} with a message for the language model when its
     arguments are invalid, or when it cannot give a result. *)
 type implementation =
   {
-    definition: tool;
-    run: Cobol_lsp.Server.t -> Tool.arguments -> string;
+    definition: with_editor: bool -> tool;
+    run: Tool.env -> Tool.arguments -> string;
   }
 
 (** Tools that extension libraries give. *)
@@ -60,8 +61,14 @@ val default_extensions: extensions
 
 (** {2 Tools} *)
 
-(** Every tool, built-in or from [extensions]. *)
-val definitions: ?extensions: extensions -> unit -> tool list
+(** Every tool, built-in or from [extensions].  Unless [with_editor] holds,
+    descriptions do not refer to an editor, and tools that work on a single
+    file require one. *)
+val definitions
+  : ?extensions: extensions
+  -> with_editor: bool
+  -> unit
+  -> tool list
 
 type result = Tool.result =
   {
@@ -69,16 +76,20 @@ type result = Tool.result =
     is_error: bool;   (** whether [text] explains why there is no result *)
   }
 
-(** [call ?extensions registry ~name ~arguments] runs the tool [name], built-in
-    or from [extensions], with the given arguments (as described by its input
-    schema).  Tools that work on a given file (outline and control flow) need
-    that file to be open. *)
+(** [call ?extensions ?open_files registry ~name ~arguments] runs the tool
+    [name], built-in or from [extensions], with the given arguments (as
+    described by its input schema).  Tools that work on a given file (outline
+    and control flow) need that file to be open: unless [open_files] holds (it
+    does not by default), they fail otherwise; if it holds, they open it from
+    disk (see {!Cobol_lsp.Server.open_from_disk}), and close it once done.  Also
+    gives the resulting server, that may have loaded some projects. *)
 val call
   : ?extensions: extensions
+  -> ?open_files: bool
   -> Cobol_lsp.Server.t
   -> name: string
   -> arguments: (string * Yojson.Safe.t) list
-  -> result
+  -> result * Cobol_lsp.Server.t
 
 (** {2 Requests of language servers} *)
 

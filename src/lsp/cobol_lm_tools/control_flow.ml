@@ -76,9 +76,10 @@ let render_cfg ~name ~path ~filename cfg =
   Fmt.flush ppf ();
   Buffer.contents buf
 
-let control_flow registry args =
-  let uri = required_file_uri registry args in
-  let doc, checked = checked_doc registry uri in
+let control_flow env args =
+  let uri = required_file_uri env.registry args in
+  let doc, checked = checked_doc env uri in
+  let registry = env.registry in
   let path = display_path registry uri in
   let names = Cobol_cfg.Builder.possible_cfgs_of_doc checked in
   let list_names names =
@@ -111,7 +112,7 @@ let control_flow registry args =
       "Other graphs available in the same file (with `name`):\n" ^
       list_names others ^ "\n"
 
-let definition =
+let definition ~with_editor =
   {
     name = "superbol_cobol_control_flow";
     display_name = "COBOL Control Flow";
@@ -129,8 +130,7 @@ let definition =
                          reading every statement.  When a file holds several \
                          programs, or to get the graph of one section, the \
                          tool lists the graph names that `name` accepts.";
-    input_schema = schema [
-        file_path_property ~default:"the file shown in the active editor";
+    input_schema = single_file_schema ~with_editor [
         "name", "string",
         "Name of the graph: a program name, or a section name followed by its \
          program name in parentheses, e.g. `MAIN-SECTION (PAYROLL)`.  Defaults \

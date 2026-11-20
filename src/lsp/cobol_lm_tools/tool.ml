@@ -36,6 +36,17 @@ type result =
     is_error: bool;
   }
 
+(* --- Environment --- *)
+
+(** What tools work with.  [opened] are the documents the tool opened, to be
+    closed once it is done. *)
+type env =
+  {
+    mutable registry: Server.t;
+    open_files: bool;
+    mutable opened: Lsp.Uri.t list;
+  }
+
 (* --- Inputs --- *)
 
 type arguments = (string * Yojson.Safe.t) list
@@ -117,21 +128,40 @@ let plural n word = if n = 1 then word else word ^ "s"
 
 (** The open document at [uri], analyzed.  Documents are looked up by their
     canonical paths, as the client may spell their URIs differently. *)
-let checked_doc registry uri =
+let find_doc registry uri =
   let path = Superbol_cache.Witness.canonical_path @@ Utils.path_of_uri uri in
-  let doc =
-    URIMap.fold begin fun doc_uri doc found ->
-      match found with
-      | Some _ -> found
-      | None ->
-          if Superbol_cache.Witness.canonical_path
-              (Utils.path_of_uri doc_uri) = path
-          then Some doc else None
-    end registry.Server.docs None
-  in
-  match doc with
+  URIMap.fold begin fun doc_uri doc found ->
+    match found with
+    | Some _ -> found
+    | None ->
+        if Superbol_cache.Witness.canonical_path
+            (Utils.path_of_uri doc_uri) = path
+        then Some doc else None
+  end registry.Server.docs None
+
+(** [open_doc env uri] opens the document at [uri] from disk, if [env] allows
+    it. *)
+let open_doc env uri =
+  let path = Utils.path_of_uri uri in
+  if not env.open_files then
+    fail "%s is not open in the editor." (display_path env.registry uri)
+  else if not (Sys.file_exists path) || Sys.is_directory path then
+    fail "There is no file %s." path
+  else begin
+    env.registry <- Server.open_from_disk ~uri env.registry;
+    env.opened <- uri :: env.opened;
+    find_doc env.registry uri
+  end
+
+let checked_doc env uri =
+  let registry = env.registry in
+  match
+    match find_doc registry uri with
+    | None -> open_doc env uri
+    | found -> found
+  with
   | None ->
-      fail "%s is not open in the editor." (display_path registry uri)
+      fail "Unable to analyze %s." (display_path registry uri)
   | Some doc ->
       match Document.checked doc with
       | checked -> doc, checked
@@ -153,6 +183,17 @@ let schema ?(required = []) properties : Yojson.Safe.t =
     | [] -> []
     | r -> ["required", `List (List.map (fun s -> `String s) r)])
 
-let file_path_property ~default =
+let file_path_property ?default () =
   file_path_arg, "string",
-  "Absolute path of the COBOL source file. Defaults to " ^ default ^ "."
+  "Absolute path of the COBOL source file." ^
+  match default with
+  | None -> ""
+  | Some default -> " Defaults to " ^ default ^ "."
+
+(* Tools on a single file default to the one of the active editor, if any. *)
+let single_file_schema ~with_editor properties =
+  if with_editor
+  then schema (file_path_property () ~default:"the file shown in the \
+                                               active editor"
+               :: properties)
+  else schema ~required:[file_path_arg] (file_path_property () :: properties)

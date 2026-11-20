@@ -22,10 +22,11 @@ let rec count_symbols symbols =
   List.fold_left (fun n (s: DocumentSymbol.t) ->
       n + 1 + count_symbols (Option.value ~default:[] s.children)) 0 symbols
 
-let outline registry args =
-  let uri = required_file_uri registry args in
+let outline env args =
+  let uri = required_file_uri env.registry args in
   let max_depth = int_arg "maxDepth" args in
-  let doc, { Cobol_typeck.Outputs.ptree; _ } = checked_doc registry uri in
+  let doc, { Cobol_typeck.Outputs.ptree; _ } = checked_doc env uri in
+  let registry = env.registry in
   let path = display_path registry uri in
   match Document_symbol.from_ptree_at ~uri:(Document.uri doc) ptree with
   | [] ->
@@ -60,7 +61,7 @@ let outline registry args =
       Fmt.flush ppf ();
       Buffer.contents buf
 
-let definition =
+let definition ~with_editor =
   {
     name = "superbol_cobol_outline";
     display_name = "COBOL Outline";
@@ -79,8 +80,7 @@ let definition =
                          whole file, as COBOL programs are often very \
                          long.  Data item types (PICTURE, USAGE) and statements \
                          are not included.";
-    input_schema = schema [
-        file_path_property ~default:"the file shown in the active editor";
+    input_schema = single_file_schema ~with_editor [
         "maxDepth", "integer",
         "Maximum nesting depth of the symbols shown (programs are at depth 1, \
          divisions at depth 2, sections at depth 3); deeper symbols are \
