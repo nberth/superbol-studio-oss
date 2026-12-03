@@ -182,12 +182,15 @@ let run_accept ~vm { accept_target; accept_source } state =
   in
   vm.accept ~vm { accept_target; accept_source } state
 
+let run_display ~vm { data_refs; advancing; display_target } state =
+  let* state, field_values = eval_data_refs ~vm state data_refs in
+  vm.display_fields ~vm ~advancing ~target:display_target field_values state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
-  | IR_display { data_refs; advancing } ->
-      let* state, field_values = eval_data_refs ~vm state data_refs in
-      vm.display_fields ~vm ~advancing field_values state
+  | IR_display display ->
+      run_display ~vm display state
   | IR_move { source; targets } ->
       let* state, value = eval_data_ref ~vm state source in
       NEL.fold_left ~f:begin fun state target ->
@@ -329,6 +332,10 @@ let run_terminator ~options ~vm ({ stack; state } as config) term =
       run_checked ~vm ~condition:Overflow_condition stack state
         ~on_exception:on_overflow ~not_on_exception:not_on_overflow
         ~run:(run_unstring ~vm splitting)
+  | IR_checked_display { display; on_exception; not_on_exception } ->
+      run_checked ~vm ~condition:Display_condition stack state
+        ~on_exception ~not_on_exception
+        ~run:(run_display ~vm display)
   | IR_checked_accept { acceptance; on_exception; not_on_exception } ->
       run_checked ~vm ~condition:Accept_condition stack state
         ~on_exception ~not_on_exception

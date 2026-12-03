@@ -216,11 +216,8 @@ and ('f, 'r) memory_storage =
 
 (** Straight-line statements for the PROCEDURE DIVISION, that cannot branch. *)
 type 'f straight_statement =
-  | IR_display of                   (* Note: may actually branch on exception *)
-      {
-        data_refs: 'f data_reference array;
-        advancing: bool;
-      }
+  | IR_display of
+      'f display
   | IR_move of
       {
         source: 'f data_reference;
@@ -243,6 +240,22 @@ type 'f straight_statement =
       'f data_reference splitting
   | IR_accept of
       'f data_reference acceptance
+
+and 'f display =
+  {
+    data_refs: 'f data_reference array;
+    advancing: bool;
+    display_target: display_target;
+  }
+
+and display_target =
+  | Display_upon_sysout
+  | Display_upon_syserr
+  | Display_upon_printer
+  | Display_upon_environment_name                     (* exactly one item *)
+  | Display_upon_environment_value                    (* exactly one item *)
+  | Display_upon_argument_number                      (* exactly one item *)
+  | Display_upon_command_line                         (* exactly one item *)
 
 and 'f arithmetic_operation =
   {
@@ -465,6 +478,12 @@ and 'f terminator =
         splitting: 'f data_reference splitting;
         on_overflow: label;
         not_on_overflow: label;
+      }
+  | IR_checked_display of
+      {
+        display: 'f display;
+        on_exception: label;
+        not_on_exception: label;
       }
   | IR_checked_accept of
       {
