@@ -33,6 +33,25 @@ type 'f logical_condition =
 
 let error e = Error (NEL.one e)
 
+(** Reference to a field of a table, given one index per range. *)
+let table_field_reference ~loc ranges indexes base_field =
+  let field =
+    List.fold_left2 begin fun inner_field range index ->
+      match range with
+      | Fixed_range { max; stride } ->
+          Table_field { cell_first_field = inner_field;
+                        cell_index_field = index;
+                        cell_stride = stride;
+                        cell_index_max = max }
+      | _ ->                                                           (* TODO *)
+          inner_field
+    end (Fixed_field base_field.fixed_field) (List.rev ranges)
+      (List.rev indexes)
+  in
+  { field_ref = Field_in_memory { field;
+                                  field_info = base_field.fixed_field_info };
+    field_ref_loc = loc }
+
 let rec resolve_data_reference ~loc ?(subscripts = []) env qn =
   let* access = Env.lookup_named_field qn env in
   let f = access.access_field in
@@ -61,25 +80,13 @@ let rec resolve_data_reference ~loc ?(subscripts = []) env qn =
 
 (* Assumes [ranges] and [subscripts] have the same length. *)
 and resolve_indirect_access_subscripts ~loc env ranges subscripts base_field =
-  let rev_ranges = List.rev ranges
-  and rev_subscripts = List.rev subscripts in
-  let* field =
-    List.fold_left2 begin fun acc range (subscript: subscript with_loc) ->
-      let* inner_field = acc in
-      match range with
-      | Fixed_range { max; stride } ->
-          let+ index = resolve_subscript env subscript in
-          Table_field { cell_first_field = inner_field;
-                        cell_index_field = index;
-                        cell_stride = stride;
-                        cell_index_max = max }
-      | _ ->                                                           (* TODO *)
-          Ok inner_field
-    end (Ok (Fixed_field base_field.fixed_field)) rev_ranges rev_subscripts
+  let+ rev_indexes =
+    List.fold_left begin fun acc subscript ->
+      let+ index = resolve_subscript env subscript and+ acc in
+      index :: acc
+    end (Ok []) subscripts
   in
-  Ok { field_ref = Field_in_memory { field;
-                                     field_info = base_field.fixed_field_info };
-       field_ref_loc = loc }
+  table_field_reference ~loc ranges (List.rev rev_indexes) base_field
 
 and resolve_subscript env s =
   match ~&s with

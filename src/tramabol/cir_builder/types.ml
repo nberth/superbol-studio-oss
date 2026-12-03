@@ -57,6 +57,7 @@ type unsupported_stuff +=
   | Base_ident of Cobol_procedure.Types.base_ident
   | Condition of
       Cobol_procedure.Types.condition Cobol_procedure.Types.or_error with_loc
+  | Default_initialization of Cobol_ptree.init_data_category
   | Dynamic_span
   | Dynamic_table
   | Expression of Cobol_procedure.Types.expr with_loc
