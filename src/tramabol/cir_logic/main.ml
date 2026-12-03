@@ -176,12 +176,15 @@ let run_accept ~vm { accept_target; accept_source } state =
   in
   vm.accept ~vm { accept_target; accept_source } state
 
+let run_display ~vm { data_refs; advancing; display_target } state =
+  let* state, field_values = eval_data_refs ~vm state data_refs in
+  vm.display_fields ~vm ~advancing ~target:display_target field_values state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
-  | IR_display { data_refs; advancing } ->
-      let* state, field_values = eval_data_refs ~vm state data_refs in
-      vm.display_fields ~vm ~advancing field_values state
+  | IR_display display ->
+      run_display ~vm display state
   | IR_move { source; targets } ->
       let* state, value = eval_data_ref ~vm state source in
       NEL.fold_left ~f:begin fun state target ->

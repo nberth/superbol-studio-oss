@@ -186,6 +186,7 @@ and exception_condition =
   | Size_condition of size_condition                               (* EC-SIZE *)
   | Overflow_condition                                    (* EC-OVERFLOW, any *)
   | Accept_condition                      (* EC-SCREEN, any, or EC-IMP-ACCEPT *)
+  | Display_condition                    (* EC-SCREEN, any, or EC-IMP-DISPLAY *)
 
 (** Queries on the exceptions of the EC-SIZE class. *)
 and size_condition =
@@ -252,11 +253,8 @@ and ('f, 'r) memory_storage =
 
 (** Straight-line statements for the PROCEDURE DIVISION, that cannot branch. *)
 type 'f straight_statement =
-  | IR_display of                   (* Note: may actually branch on exception *)
-      {
-        data_refs: 'f data_reference array;
-        advancing: bool;
-      }
+  | IR_display of
+      'f display
   | IR_move of
       {
         source: 'f data_reference;
@@ -279,6 +277,22 @@ type 'f straight_statement =
       'f data_reference splitting
   | IR_accept of
       'f data_reference acceptance
+
+and 'f display =
+  {
+    data_refs: 'f data_reference array;
+    advancing: bool;
+    display_target: display_target;
+  }
+
+and display_target =
+  | Display_upon_sysout
+  | Display_upon_syserr
+  | Display_upon_printer
+  | Display_upon_environment_name                     (* exactly one item *)
+  | Display_upon_environment_value                    (* exactly one item *)
+  | Display_upon_argument_number                      (* exactly one item *)
+  | Display_upon_command_line                         (* exactly one item *)
 
 (** On a size error, the operation keeps its targets unchanged if
     [keep_on_size_error] holds.  Otherwise, it truncates the results. *)
