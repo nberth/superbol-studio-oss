@@ -23,6 +23,33 @@ let move ~vm:_ value ~into state =
   cob_move value into;
   Ok state
 
+let inspect ~vm:_ inspected { inspect_mode; inspect_operations } state =
+  begin match inspect_mode with
+    | Inspect_tallying -> cob_inspect_init inspected U32.zero
+    | Inspect_replacing -> cob_inspect_init inspected U32.one
+    | Inspect_converting -> cob_inspect_init_converting inspected
+  end;
+  List.iter begin fun { inspect_region; inspect_action } ->
+    cob_inspect_start ();
+    List.iter begin function
+      | Inspect_before x -> cob_inspect_before x
+      | Inspect_after x -> cob_inspect_after x
+    end inspect_region;
+    match inspect_action with
+    | Inspect_characters x ->
+        cob_inspect_characters x
+    | Inspect_occurrences { scope = Inspect_all; pattern; data } ->
+        cob_inspect_all data pattern
+    | Inspect_occurrences { scope = Inspect_leading; pattern; data } ->
+        cob_inspect_leading data pattern
+    | Inspect_occurrences { scope = Inspect_first; pattern; data } ->
+        cob_inspect_first data pattern
+    | Inspect_conversion { from; into } ->
+        cob_inspect_converting from into
+  end inspect_operations;
+  if inspect_mode <> Inspect_converting then cob_inspect_finish ();
+  Ok state
+
 let store_option flag =
   CobStoreOpt.(to_int @@ enc flag)
 

@@ -3,5 +3,5 @@
        working-storage section.
        77 I             PIC 9     VALUE 1.
        procedure division.
-           inspect I converting "1" to "2"
+           accept I
            display I.
