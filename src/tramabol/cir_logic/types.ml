@@ -167,6 +167,14 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       vm: 'vm -> 'f -> checked: bool -> 's -> 's evaluation_result;
     inspect:
       vm: 'vm -> 'f -> 'f inspection -> 's -> 's evaluation_result;
+    string_concat:
+      vm: 'vm -> 'f concatenation -> 's -> 's evaluation_result;
+    unstring:
+      vm: 'vm -> 'f splitting -> 's -> 's evaluation_result;
+    clear_overflow:
+      vm: 'vm -> 's -> 's evaluation_result;
+    overflow:
+      vm: 'vm -> 's -> ('s * 'bool) evaluation_result;
     clear_size_error:
       vm: 'vm -> 's -> 's evaluation_result;
     size_error:

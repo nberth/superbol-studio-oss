@@ -541,9 +541,9 @@ let translate_giving env ~loc ~unsupported left operator right giving =
   in
   { compute_expr; compute_targets }
 
-(** Appends [unchecked] when there is no size error handler, and otherwise
+(** Appends [unchecked] when there is no exception handler, and otherwise
     closes the current block with the [checked] terminator. *)
-let translate_size_error_handlers visitor ~loc ~unchecked ~checked
+let translate_exception_handlers visitor ~loc ~unchecked ~checked
     { dual_handler_pos; dual_handler_neg } acc =
   match dual_handler_pos, dual_handler_neg with
   | [], [] ->
@@ -555,44 +555,67 @@ let translate_size_error_handlers visitor ~loc ~unchecked ~checked
         | [] -> join, acc
         | _ -> reserve_label acc
       in
-      let on_size_error, acc = handler_label dual_handler_pos acc in
-      let not_on_size_error, acc = handler_label dual_handler_neg acc in
+      let on_exception, acc = handler_label dual_handler_pos acc in
+      let not_on_exception, acc = handler_label dual_handler_neg acc in
       let translate_handler label statements acc =
         match statements with
         | [] -> acc
         | _ -> open_at label acc |> translate_statements visitor statements |>
                end_block ~terminator:(goto ~loc join)
       in
-      end_block ~terminator:(checked ~on_size_error ~not_on_size_error) acc |>
-      translate_handler on_size_error dual_handler_pos |>
-      translate_handler not_on_size_error dual_handler_neg |>
+      end_block ~terminator:(checked ~on_exception ~not_on_exception) acc |>
+      translate_handler on_exception dual_handler_pos |>
+      translate_handler not_on_exception dual_handler_neg |>
       open_at join
 
 let translate_arithmetic_operation visitor ~loc handlers arithmetic acc =
-  translate_size_error_handlers visitor ~loc handlers acc
+  translate_exception_handlers visitor ~loc handlers acc
     ~unchecked:(let+ a = arithmetic in IR_arithmetic a &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+    ~checked:begin fun ~on_exception:on_size_error
+                       ~not_on_exception:not_on_size_error ->
       let+ arithmetic in
       IR_checked_arithmetic { arithmetic; on_size_error;
                               not_on_size_error } &@ loc
     end
 
 let translate_computation visitor ~loc handlers computation acc =
-  translate_size_error_handlers visitor ~loc handlers acc
+  translate_exception_handlers visitor ~loc handlers acc
     ~unchecked:(let+ c = computation in IR_compute c &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+    ~checked:begin fun ~on_exception:on_size_error
+                       ~not_on_exception:not_on_size_error ->
       let+ computation in
       IR_checked_compute { computation; on_size_error;
                            not_on_size_error } &@ loc
     end
 
 let translate_division visitor ~loc handlers division acc =
-  translate_size_error_handlers visitor ~loc handlers acc
+  translate_exception_handlers visitor ~loc handlers acc
     ~unchecked:(let+ d = division in IR_divide_remainder d &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+    ~checked:begin fun ~on_exception:on_size_error
+                       ~not_on_exception:not_on_size_error ->
       let+ division in
       IR_checked_divide_remainder { division; on_size_error;
                                     not_on_size_error } &@ loc
+    end
+
+let translate_string_statement { env; _ } visitor stmt acc =
+  let concatenation = Strings.translate_string env stmt and loc = ~@stmt in
+  translate_exception_handlers visitor ~loc ~&stmt.string_on_overflow acc
+    ~unchecked:(let+ c = concatenation in IR_string c &@ loc)
+    ~checked:begin fun ~on_exception:on_overflow
+                       ~not_on_exception:not_on_overflow ->
+      let+ concatenation in
+      IR_checked_string { concatenation; on_overflow; not_on_overflow } &@ loc
+    end
+
+let translate_unstring_statement { env; _ } visitor stmt acc =
+  let splitting = Strings.translate_unstring env stmt and loc = ~@stmt in
+  translate_exception_handlers visitor ~loc ~&stmt.unstring_on_overflow acc
+    ~unchecked:(let+ s = splitting in IR_unstring s &@ loc)
+    ~checked:begin fun ~on_exception:on_overflow
+                       ~not_on_exception:not_on_overflow ->
+      let+ splitting in
+      IR_checked_unstring { splitting; on_overflow; not_on_overflow } &@ loc
     end
 
 let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
@@ -698,7 +721,8 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
       | Add _ | Compute _ | Display _ | Divide _ | Evaluate _ | Exit _
       | GoBack _ | GoTo _ | If _ | Initialize _ | Inspect _ | Move _
-      | Multiply _ | PerformInline _ | PerformTarget _ | Stop _ | Subtract _ ->
+      | Multiply _ | PerformInline _ | PerformTarget _ | Stop _ | String _
+      | Subtract _ | Unstring _ ->
           Cobol_common.Visitor.do_children acc
       | _ ->                                         (* explicitly unsupported *)
           Cobol_common.Visitor.skip @@
@@ -740,6 +764,14 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       Cobol_common.Visitor.skip @@
       translate_arithmetic_statement ctx visitor s acc ~operator:Add
         ~statement:(fun s -> Cobol_procedure.Types.Add s)
+
+    method! fold_string_stmt' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_string_statement ctx visitor s acc
+
+    method! fold_unstring' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_unstring_statement ctx visitor s acc
 
     method! fold_compute' s acc =
       Cobol_common.Visitor.skip @@

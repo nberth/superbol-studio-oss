@@ -152,6 +152,10 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
     end;
     remainder = (fun ~vm:_ _ ~checked:_ state -> Ok state);
     inspect = (fun ~vm:_ _ _ state -> Ok state);
+    string_concat = (fun ~vm:_ _ state -> Ok state);
+    unstring = (fun ~vm:_ _ state -> Ok state);
+    clear_overflow = (fun ~vm:_ state -> Ok state);
+    overflow = (fun ~vm:_ state -> Ok (state, ()));
     clear_size_error = (fun ~vm:_ state -> Ok state);
     size_error = (fun ~vm:_ state -> Ok (state, ()));
     stop = begin fun ~vm:_ ?status state ->
