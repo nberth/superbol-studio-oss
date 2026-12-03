@@ -58,6 +58,18 @@ let run_compute ~vm ~checked { compute_expr; compute_targets } state =
   vm.compute ~vm compute_expr ~targets:(NEL.of_rev_list rev_targets) ~checked
     state
 
+let run_division ~vm ~checked { dividend; divisor; quotient; remainder }
+    state =
+  let* state, dividend = eval_field_ref ~vm state dividend in
+  let* state, divisor = eval_field_ref ~vm state divisor in
+  let* state, target = eval_field_ref ~vm state quotient.target in
+  let* state =
+    vm.divide_quotient ~vm ~dividend ~divisor ~quotient:target
+      ~rounded:quotient.rounded ~checked state
+  in
+  let* state, remainder = eval_field_ref ~vm state remainder in
+  vm.remainder ~vm remainder ~checked state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -75,6 +87,8 @@ let run_straight_statement ~vm state stmt =
       run_arithmetic ~vm ~checked:false arithmetic state
   | IR_compute computation ->
       run_compute ~vm ~checked:false computation state
+  | IR_divide_remainder division ->
+      run_division ~vm ~checked:false division state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })
@@ -177,6 +191,10 @@ let run_terminator ~options ~vm ({ stack; state } as config) term =
   | IR_checked_compute { computation; on_size_error; not_on_size_error } ->
       run_checked ~vm ~on_size_error ~not_on_size_error stack state
         ~run:(run_compute ~vm computation)
+  | IR_checked_divide_remainder { division; on_size_error;
+                                  not_on_size_error } ->
+      run_checked ~vm ~on_size_error ~not_on_size_error stack state
+        ~run:(run_division ~vm division)
   | IR_goback ->
       leave_activation ~vm config
   | IR_exit_program { fallthrough } ->

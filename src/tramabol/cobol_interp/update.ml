@@ -88,6 +88,33 @@ let compute ~options ~vm expression ~targets ~checked state =
   in
   state
 
+let divide_quotient ~options ~vm:_ ~dividend ~divisor ~quotient ~rounded
+    ~checked state =
+  let* () =
+    if options.fatal_division_by_zero && not checked && is_zero_field divisor
+    then Status.runtime_error Division_by_zero
+    else Ok ()
+  in
+  let+ () =
+    with_size_error_check ~options ~checked begin fun () ->
+      Ok (cob_div_quotient dividend divisor quotient
+            (store_options ~rounded ~checked))
+    end
+  in
+  state
+
+let remainder ~options ~vm:_ target ~checked state =
+  if checked && options.iso_remainder &&
+     cob_get_exception_code () land 0xff00 = ec_size_class
+  then Ok state
+  else
+    let+ () =
+      with_size_error_check ~options ~checked begin fun () ->
+        Ok (cob_div_remainder target (store_options ~rounded:false ~checked))
+      end
+    in
+    state
+
 let clear_size_error ~vm:_ state =
   cob_reset_exception_code ();
   Ok state

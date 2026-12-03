@@ -84,6 +84,7 @@ type options =
     integer_literals: [`numeric_display | `binary_when_small_enough];
     fatal_division_by_zero: bool;     (* when not guarded by an ON SIZE ERROR *)
     fatal_size_error: bool;           (* when not guarded by an ON SIZE ERROR *)
+    iso_remainder: bool;  (* keep REMAINDER targets on size error of quotient *)
     run_options: Cir_logic.Types.run_options;
   }
 

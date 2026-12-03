@@ -586,6 +586,15 @@ let translate_computation visitor ~loc handlers computation acc =
                            not_on_size_error } &@ loc
     end
 
+let translate_division visitor ~loc handlers division acc =
+  translate_size_error_handlers visitor ~loc handlers acc
+    ~unchecked:(let+ d = division in IR_divide_remainder d &@ loc)
+    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+      let+ division in
+      IR_checked_divide_remainder { division; on_size_error;
+                                    not_on_size_error } &@ loc
+    end
+
 let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
     stmt acc =
   translate_arithmetic_operation visitor ~loc:~@stmt
@@ -646,6 +655,16 @@ let translate_divide_statement { env; _ } visitor stmt acc =
         translate_giving env ~loc ~unsupported dividend Quotient divisor giving
       in
       translate_computation visitor ~loc handlers computation acc
+  | DivideGiving { divisor; dividend; giving = [quotient];
+                   remainder = Some remainder; _ } ->
+      let division =
+        let+ dividend = Expr.resolve_scalar env (dividend &@ loc)
+        and+ divisor = Expr.resolve_scalar env (divisor &@ loc)
+        and+ quotient = translate_rounded_target env ~loc ~unsupported quotient
+        and+ remainder = Expr.resolve_ident env (remainder &@ loc) in
+        { dividend; divisor; quotient; remainder }
+      in
+      translate_division visitor ~loc handlers division acc
   | DivideGiving { remainder = Some _; _ } ->
       add_error unsupported acc
 
