@@ -6,6 +6,6 @@
            if I = 1 then
              perform
                display "KO"
-               accept I
+               cancel "sub"
              end-perform
            end-if.

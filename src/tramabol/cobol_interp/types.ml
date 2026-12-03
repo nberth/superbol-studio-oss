@@ -85,6 +85,7 @@ type options =
     fatal_division_by_zero: bool;     (* when not guarded by an ON SIZE ERROR *)
     fatal_size_error: bool;           (* when not guarded by an ON SIZE ERROR *)
     iso_remainder: bool;  (* keep REMAINDER targets on size error of quotient *)
+    program_args: string list;      (* command-line arguments of the program *)
     run_options: Cir_logic.Types.run_options;
   }
 

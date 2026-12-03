@@ -79,16 +79,23 @@ let unstring ~vm:_ { split_source; split_pointer; split_delimiters;
   cob_unstring_finish ();
   Ok state
 
-(** Exception codes of the EC-OVERFLOW class (as per libcob's
-    `exception.def`). *)
-let ec_overflow_class = 0x0a00
-
-let clear_overflow ~vm:_ state =
-  cob_reset_exception_code ();
+let accept ~vm:_ { accept_target = f; accept_source } state =
+  begin match accept_source with
+    | Accept_standard_input -> cob_accept f
+    | Accept_date -> cob_accept_date f
+    | Accept_date_yyyymmdd -> cob_accept_date_yyyymmdd f
+    | Accept_day -> cob_accept_day f
+    | Accept_day_yyyyddd -> cob_accept_day_yyyyddd f
+    | Accept_day_of_week -> cob_accept_day_of_week f
+    | Accept_time -> cob_accept_time f
+    | Accept_user_name -> cob_accept_user_name f
+    | Accept_exception_status -> cob_accept_exception_status f
+    | Accept_environment name -> cob_get_environment name f
+    | Accept_environment_value -> cob_accept_environment f
+    | Accept_argument_value -> cob_accept_arg_value f
+    | Accept_command_line -> cob_accept_command_line f
+  end;
   Ok state
-
-let overflow ~vm:_ state =
-  Ok (state, cob_get_exception_code () land 0xff00 = ec_overflow_class)
 
 let store_option flag =
   CobStoreOpt.(to_int @@ enc flag)
@@ -182,9 +189,20 @@ let remainder ~options ~vm:_ target ~checked state =
     in
     state
 
-let clear_size_error ~vm:_ state =
+(** Exception codes (as per libcob's `exception.def`). *)
+let ec_overflow_class = 0x0a00
+let ec_screen_class = 0x0f00
+let ec_imp_accept = 0x0601
+
+let clear_exceptions ~vm:_ state =
   cob_reset_exception_code ();
   Ok state
 
-let size_error ~vm:_ state =
-  Ok (state, cob_get_exception_code () land 0xff00 = ec_size_class)
+let exception_raised ~vm:_ (condition: Cir_logic.Types.exception_condition)
+    state =
+  let code = cob_get_exception_code () in
+  Ok (state, match condition with
+     | Size_error_condition -> code land 0xff00 = ec_size_class
+     | Overflow_condition -> code land 0xff00 = ec_overflow_class
+     | Accept_condition -> code land 0xff00 = ec_screen_class ||
+                           code = ec_imp_accept)

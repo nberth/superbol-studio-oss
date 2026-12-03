@@ -113,6 +113,12 @@ type nondet = Nondeterministic_mode
     operations... *)
 type cobol_exception = |
 
+(** Exception conditions that statements may handle. *)
+type exception_condition =
+  | Size_error_condition
+  | Overflow_condition
+  | Accept_condition
+
 type ('f, 'bool, 'r, 'm, 's, 'k) manager =
   {
     mode:
@@ -171,14 +177,12 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       vm: 'vm -> 'f concatenation -> 's -> 's evaluation_result;
     unstring:
       vm: 'vm -> 'f splitting -> 's -> 's evaluation_result;
-    clear_overflow:
+    accept:
+      vm: 'vm -> 'f acceptance -> 's -> 's evaluation_result;
+    clear_exceptions:
       vm: 'vm -> 's -> 's evaluation_result;
-    overflow:
-      vm: 'vm -> 's -> ('s * 'bool) evaluation_result;
-    clear_size_error:
-      vm: 'vm -> 's -> 's evaluation_result;
-    size_error:
-      vm: 'vm -> 's -> ('s * 'bool) evaluation_result;
+    exception_raised:
+      vm: 'vm -> exception_condition -> 's -> ('s * 'bool) evaluation_result;
   }
   constraint 'vm = ('f, 'bool, 'r, 'm, 's, 'k) manager
 
