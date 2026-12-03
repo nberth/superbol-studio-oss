@@ -13,6 +13,7 @@
 
 open Ezlibcob.V1
 open Cir_types
+open Types
 
 open Cir_logic.Syntax
 
@@ -30,32 +31,66 @@ let store_options ~rounded ~checked =
   (if rounded then store_option COB_STORE_ROUND else 0) lor
   (if checked then store_option COB_STORE_KEEP_ON_OVERFLOW else 0)
 
-let arithmetic ~vm:_ operator operand ~target ~rounded ~checked state =
-  let options = store_options ~rounded ~checked in
-  match operator with
-  | Add ->
-      cob_add target operand options;
-      Ok state
-  | Subtract ->
-      cob_sub target operand options;
-      Ok state
+(** Exception codes of the EC-SIZE class (as per libcob's `exception.def`). *)
+let ec_size_class = 0x1000
+let ec_size_zero_divide = 0x1007
+
+(** Runs [f], and reports any size error as a runtime error if it is fatal. *)
+let with_size_error_check ~options ~checked f =
+  if checked || not options.fatal_size_error
+  then f ()
+  else begin
+    cob_reset_exception_code ();
+    let* () = f () in
+    match cob_get_exception_code () with
+    | code when code = ec_size_zero_divide ->
+        Status.runtime_error Division_by_zero
+    | code when code land 0xff00 = ec_size_class ->
+        Status.runtime_error Size_error
+    | _ ->
+        Ok ()
+  end
+
+let is_zero_field f =
+  S32.to_int_unsafe (cob_cmp_int f S32.zero) = 0
+
+let arithmetic ~options ~vm:_ operator operand ~target ~rounded ~checked
+    state =
+  let store_options = store_options ~rounded ~checked in
+  let* () =
+    if operator = Divide && options.fatal_division_by_zero && not checked &&
+       is_zero_field operand
+    then Status.runtime_error Division_by_zero
+    else Ok ()
+  in
+  let+ () =
+    with_size_error_check ~options ~checked begin fun () ->
+      Ok (match operator with
+          | Add -> cob_add target operand store_options
+          | Subtract -> cob_sub target operand store_options
+          | Multiply -> cob_mul target operand store_options
+          | Divide -> cob_div target operand store_options)
+    end
+  in
+  state
 
 let compute ~options ~vm expression ~targets ~checked state =
-  Eval.with_decimal begin fun d ->
-    let+ () = Eval.arithmetic ~options ~guarded:checked ~vm d expression in
-    NEL.iter targets ~f:begin fun (target, rounded) ->
-      let options = store_options ~rounded ~checked in
-      ignore (cob_decimal_get_field d target options : S32.t)
-    end;
-    state
-  end
+  let+ () =
+    with_size_error_check ~options ~checked begin fun () ->
+      Eval.with_decimal begin fun d ->
+        let+ () = Eval.arithmetic ~options ~guarded:checked ~vm d expression in
+        NEL.iter targets ~f:begin fun (target, rounded) ->
+          let options = store_options ~rounded ~checked in
+          ignore (cob_decimal_get_field d target options : S32.t)
+        end
+      end
+    end
+  in
+  state
 
 let clear_size_error ~vm:_ state =
   cob_reset_exception_code ();
   Ok state
-
-(** Exception codes of the EC-SIZE class (as per libcob's `exception.def`). *)
-let ec_size_class = 0x1000
 
 let size_error ~vm:_ state =
   Ok (state, cob_get_exception_code () land 0xff00 = ec_size_class)

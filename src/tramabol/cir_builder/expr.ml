@@ -190,10 +190,10 @@ let rec resolve_arithmetic_expression env (e: expr with_loc) =
       error unsupported
   | Binop (left, op, right) ->
       let* operator = match op with
-        | BPlus -> Ok Plus
-        | BMinus -> Ok Minus
-        | BMul -> Ok Times
-        | BDiv -> Ok Divide
+        | BPlus -> Ok Sum
+        | BMinus -> Ok Difference
+        | BMul -> Ok Product
+        | BDiv -> Ok Quotient
         | BPow -> Ok Power
         | BAnd | BOr | BXor -> error unsupported
       in

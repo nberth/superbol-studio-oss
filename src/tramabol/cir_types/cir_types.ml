@@ -154,10 +154,10 @@ type 'f arithmetic_expression =
       }
 
 and arithmetic_binop =
-  | Plus
-  | Minus
-  | Times
-  | Divide
+  | Sum
+  | Difference
+  | Product
+  | Quotient
   | Power
 
 [@@deriving show { with_path = false }]
@@ -241,6 +241,8 @@ and 'f arithmetic_operation =
 and arithmetic_operator =
   | Add
   | Subtract
+  | Multiply
+  | Divide
 
 and 'f arithmetic_target =
   {

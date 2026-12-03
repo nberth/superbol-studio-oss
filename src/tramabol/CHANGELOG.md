@@ -4,6 +4,8 @@ This file lists changes that are specific to TramaBOL.
 
 ## [_] Initial release
 
+- Option `--fatal-size-error`, for aborting on size errors in arithmetic statements that are not guarded by `ON SIZE ERROR` [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
+- Support for `MULTIPLY` and `DIVIDE` statements, except `DIVIDE … REMAINDER` [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `COMPUTE` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Fix addressing of table elements that are group items, and initialization of `FILLER` items [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `EVALUATE` statements [#722](https://github.com/OCamlPro/superbol-studio-oss/pull/722)
