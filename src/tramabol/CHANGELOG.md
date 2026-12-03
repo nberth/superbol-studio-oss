@@ -4,6 +4,7 @@ This file lists changes that are specific to TramaBOL.
 
 ## [_] Initial release
 
+- Support for `INSPECT` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `INITIALIZE` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Option `--iso-remainder`, for leaving `REMAINDER` targets unchanged on size errors of quotients, as ISO requires [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Option `--fatal-size-error`, for aborting on size errors in arithmetic statements that are not guarded by `ON SIZE ERROR` [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)

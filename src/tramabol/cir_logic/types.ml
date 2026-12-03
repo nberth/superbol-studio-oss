@@ -165,6 +165,8 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       checked: bool -> 's -> 's evaluation_result;
     remainder:              (* stores the remainder of the last division *)
       vm: 'vm -> 'f -> checked: bool -> 's -> 's evaluation_result;
+    inspect:
+      vm: 'vm -> 'f -> 'f inspection -> 's -> 's evaluation_result;
     clear_size_error:
       vm: 'vm -> 's -> 's evaluation_result;
     size_error:

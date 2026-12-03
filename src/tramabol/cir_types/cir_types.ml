@@ -232,6 +232,11 @@ type 'f straight_statement =
       'f computation
   | IR_divide_remainder of                 (* truncates targets on size error *)
       'f remainder_division
+  | IR_inspect of
+      {
+        inspected: 'f data_reference;
+        inspection: 'f field_reference inspection;
+      }
 
 and 'f arithmetic_operation =
   {
@@ -265,6 +270,49 @@ and 'f remainder_division =
     quotient: 'f arithmetic_target;
     remainder: 'f field_reference;       (* accessed once quotient is stored *)
   }
+
+(** Operations of INSPECT statements, applied in sequence, with operands of
+    type ['a]. *)
+and 'a inspection =
+  {
+    inspect_mode: inspect_mode;
+    inspect_operations: 'a inspect_operation list;
+  }
+
+and inspect_mode =
+  | Inspect_tallying
+  | Inspect_replacing
+  | Inspect_converting
+
+and 'a inspect_operation =
+  {
+    inspect_region: 'a inspect_delimiter list;                    (* in order *)
+    inspect_action: 'a inspect_action;
+  }
+
+and 'a inspect_delimiter =
+  | Inspect_before of 'a
+  | Inspect_after of 'a
+
+and 'a inspect_action =
+  | Inspect_characters of                           (* counter or replacement *)
+      'a
+  | Inspect_occurrences of
+      {
+        scope: inspect_scope;
+        pattern: 'a;
+        data: 'a;                                   (* counter or replacement *)
+      }
+  | Inspect_conversion of
+      {
+        from: 'a;
+        into: 'a;
+      }
+
+and inspect_scope =
+  | Inspect_all
+  | Inspect_leading
+  | Inspect_first
 
 [@@deriving show { with_path = false }]
 

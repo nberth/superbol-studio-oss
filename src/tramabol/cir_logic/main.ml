@@ -70,6 +70,44 @@ let run_division ~vm ~checked { dividend; divisor; quotient; remainder }
   let* state, remainder = eval_field_ref ~vm state remainder in
   vm.remainder ~vm remainder ~checked state
 
+let eval_inspection ~vm state { inspect_mode; inspect_operations } =
+  let eval_operand state = function
+    | Inspect_before x ->
+        let+ state, x = eval_field_ref ~vm state x in
+        state, Inspect_before x
+    | Inspect_after x ->
+        let+ state, x = eval_field_ref ~vm state x in
+        state, Inspect_after x
+  and eval_action state = function
+    | Inspect_characters x ->
+        let+ state, x = eval_field_ref ~vm state x in
+        state, Inspect_characters x
+    | Inspect_occurrences { scope; pattern; data } ->
+        let* state, pattern = eval_field_ref ~vm state pattern in
+        let+ state, data = eval_field_ref ~vm state data in
+        state, Inspect_occurrences { scope; pattern; data }
+    | Inspect_conversion { from; into } ->
+        let* state, from = eval_field_ref ~vm state from in
+        let+ state, into = eval_field_ref ~vm state into in
+        state, Inspect_conversion { from; into }
+  in
+  let+ state, rev_operations =
+    List.fold_left begin fun acc { inspect_region; inspect_action } ->
+      let* state, operations = acc in
+      let* state, rev_region =
+        List.fold_left begin fun acc delimiter ->
+          let* state, region = acc in
+          let+ state, delimiter = eval_operand state delimiter in
+          state, delimiter :: region
+        end (Ok (state, [])) inspect_region
+      in
+      let+ state, inspect_action = eval_action state inspect_action in
+      state, { inspect_region = List.rev rev_region; inspect_action }
+             :: operations
+    end (Ok (state, [])) inspect_operations
+  in
+  state, { inspect_mode; inspect_operations = List.rev rev_operations }
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -89,6 +127,10 @@ let run_straight_statement ~vm state stmt =
       run_compute ~vm ~checked:false computation state
   | IR_divide_remainder division ->
       run_division ~vm ~checked:false division state
+  | IR_inspect { inspected; inspection } ->
+      let* state, inspected = eval_data_ref ~vm state inspected in
+      let* state, inspection = eval_inspection ~vm state inspection in
+      vm.inspect ~vm inspected inspection state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })

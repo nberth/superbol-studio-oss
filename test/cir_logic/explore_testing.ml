@@ -151,6 +151,7 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
         ~rounded:_ ~checked:_ state -> Ok state
     end;
     remainder = (fun ~vm:_ _ ~checked:_ state -> Ok state);
+    inspect = (fun ~vm:_ _ _ state -> Ok state);
     clear_size_error = (fun ~vm:_ state -> Ok state);
     size_error = (fun ~vm:_ state -> Ok (state, ()));
     stop = begin fun ~vm:_ ?status state ->
