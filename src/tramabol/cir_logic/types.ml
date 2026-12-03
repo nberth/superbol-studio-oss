@@ -157,6 +157,10 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
     compute:             (* evaluates once, and stores into (target, rounded) *)
       vm: 'vm -> 'f arithmetic_expression -> targets: ('f * bool) NEL.t ->
       keep_on_size_error: bool -> 's -> 's evaluation_result;
+    divide_remainder:       (* evaluates [remainder] once [quotient] is stored *)
+      vm: 'vm -> dividend: 'f -> divisor: 'f -> quotient: 'f arithmetic_target ->
+      remainder: 'f field_reference -> keep_on_size_error: bool -> 's ->
+      's evaluation_result;
   }
   constraint 'vm = ('f, 'bool, 'r, 'm, 's, 'k) manager
 

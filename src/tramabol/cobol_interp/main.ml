@@ -29,6 +29,7 @@ let default_options =
   {
     integer_literals = `binary_when_small_enough;
     fatal_exceptions = Cir_builder.Types.default_fatal_exceptions;
+    iso_remainder = false;
     run_options = Cir_logic.Main.default_run_options;
   }
 
@@ -39,7 +40,7 @@ let exec_unit ~options ~builder unit =
   | Ok m ->
       match
         Cir_logic.Main.run_module ~options:options.run_options
-          ~vm:Values.manager m ()
+          ~vm:(Values.manager ~options) m ()
       with
       | Det Error errs ->
           Error (Runtime_errors errs)

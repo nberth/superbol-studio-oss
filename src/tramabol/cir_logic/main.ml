@@ -56,6 +56,14 @@ let run_compute ~vm { compute_expr; compute_targets;
   vm.compute ~vm compute_expr ~targets:(NEL.of_rev_list rev_targets)
     ~keep_on_size_error state
 
+let run_division ~vm { dividend; divisor; quotient; remainder;
+                       division_keep_on_size_error = keep_on_size_error }
+    state =
+  let* state, dividend = eval_field_ref ~vm state dividend in
+  let* state, divisor = eval_field_ref ~vm state divisor in
+  vm.divide_remainder ~vm ~dividend ~divisor ~quotient ~remainder
+    ~keep_on_size_error state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -73,6 +81,8 @@ let run_straight_statement ~vm state stmt =
       run_arithmetic ~vm arithmetic state
   | IR_compute computation ->
       run_compute ~vm computation state
+  | IR_divide_remainder division ->
+      run_division ~vm division state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })

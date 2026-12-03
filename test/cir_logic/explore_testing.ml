@@ -148,6 +148,9 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
       Ok state
     end;
     compute = (fun ~vm:_ _ ~targets:_ ~keep_on_size_error:_ state -> Ok state);
+    divide_remainder = begin fun ~vm:_ ~dividend:_ ~divisor:_ ~quotient:_
+        ~remainder:_ ~keep_on_size_error:_ state -> Ok state
+    end;
     stop = begin fun ~vm:_ ?status state ->
       Ok (state, Option.value status ~default:"0")
     end;

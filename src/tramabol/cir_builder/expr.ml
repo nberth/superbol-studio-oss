@@ -190,10 +190,10 @@ let rec resolve_arithmetic_expression env (e: expr with_loc) =
       error unsupported
   | Binop (left, op, right) ->
       let* operator = match op with
-        | BPlus -> Ok Plus
-        | BMinus -> Ok Minus
-        | BMul -> Ok Times
-        | BDiv -> Ok Divide
+        | BPlus -> Ok Sum
+        | BMinus -> Ok Difference
+        | BMul -> Ok Product
+        | BDiv -> Ok Quotient
         | BPow -> Ok Power
         | BAnd | BOr | BXor -> error unsupported
       in
@@ -212,8 +212,8 @@ let division_locs exprs =
     | Arith_binop { left; operator; right; loc } ->
         let locs = aux (aux locs left) right in
         match operator with
-        | Divide -> loc :: locs
-        | Plus | Minus | Times | Power -> locs
+        | Quotient -> loc :: locs
+        | Sum | Difference | Product | Power -> locs
   in
   List.rev @@ List.fold_left aux [] exprs
 

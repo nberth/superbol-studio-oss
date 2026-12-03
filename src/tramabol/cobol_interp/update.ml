@@ -39,6 +39,8 @@ let arithmetic ~vm operator operand ~targets ~keep_on_size_error state =
     begin match operator with
       | Add -> cob_add target operand options
       | Subtract -> cob_sub target operand options
+      | Multiply -> cob_mul target operand options
+      | Divide -> cob_div target operand options
     end;
     state
   end (Ok state) targets
@@ -53,3 +55,20 @@ let compute ~vm expression ~targets ~keep_on_size_error state =
     end;
     state
   end
+
+(** With [options.iso_remainder], leaves the remainder unchanged when the
+    quotient has a size error and [keep_on_size_error] holds. *)
+let divide_remainder ~options ~vm ~dividend ~divisor ~quotient ~remainder
+    ~keep_on_size_error state =
+  Eval.raising @@ fun () ->
+  let* state, target = Cir_logic.Main.eval_field_ref ~vm state quotient.target in
+  cob_div_quotient dividend divisor target
+    (store_options ~rounded:quotient.rounded ~keep_on_size_error);
+  if keep_on_size_error && options.Types.iso_remainder &&
+     Eval.exception_raised (Size_condition Any_size_error)
+  then Ok state
+  else
+    let+ state, remainder = Cir_logic.Main.eval_field_ref ~vm state remainder in
+    cob_div_remainder remainder
+      (store_options ~rounded:false ~keep_on_size_error);
+    state
