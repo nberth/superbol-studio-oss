@@ -6,6 +6,6 @@
            if I = 1 then
              perform
                display "KO"
-               initialize I
+               inspect I converting "1" to "2"
              end-perform
            end-if.
