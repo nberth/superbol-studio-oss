@@ -50,6 +50,7 @@ let manager ~options : manager =
 
     display_fields = Termio.display_fields;
     move = Update.move;
+    inspect = Update.inspect;
 
     arithmetic = Update.arithmetic;
     compute = Update.compute;
