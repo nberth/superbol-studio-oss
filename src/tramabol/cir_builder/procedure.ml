@@ -622,17 +622,49 @@ let translate_exit_statement ctx stmt acc =
   | ExitFunction _ ->
       add_error (Unsupported { stuff = Statement (Exit ~&stmt); loc }) acc
 
-let translate_display_statement env stmt =
-  let+ rev_fields =
-    List.fold_left begin fun acc { display_items; _ } ->
-      List.fold_left begin fun acc terminator ->
-        let+ field = Expr.resolve_data_reference env terminator and+ acc in
-        field :: acc
-      end acc display_items
-    end (Ok []) ~&stmt.display_items_clauses
+let display_target ~unsupported (target: Cobol_ptree.display_target) =
+  match target with
+  | DisplayUponName name ->
+      begin match String.uppercase_ascii ~&name with
+        | "SYSOUT" | "CONSOLE" -> Ok Display_upon_sysout
+        | "SYSERR" -> Ok Display_upon_syserr
+        | "PRINTER" -> Ok Display_upon_printer
+        | _ -> unsupported
+      end
+  | DisplayUponDeviceViaMnemonic device ->
+      match ~&device with
+      | DisplayDeviceEnvName -> Ok Display_upon_environment_name
+      | DisplayDeviceEnvValue -> Ok Display_upon_environment_value
+      | DisplayDeviceArgNumber -> Ok Display_upon_argument_number
+      | DisplayDeviceCommandLine -> Ok Display_upon_command_line
+      | DisplayDevicePrinter -> Ok Display_upon_printer
+      | DisplayDeviceTerminal -> unsupported
+
+let translate_display env (stmt: display_stmt with_loc) =
+  let unsupported =
+    error @@ Unsupported { stuff = Statement (Display ~&stmt); loc = ~@stmt } in
+  let items, clauses =
+    List.fold_left begin fun (items, clauses) { display_items;
+                                               display_clauses } ->
+      items @ display_items, clauses @ display_clauses
+    end ([], []) ~&stmt.display_items_clauses
   in
-  IR_display { data_refs = Array.of_list @@ List.rev rev_fields;
-               advancing = not ~&stmt.no_advancing } &@<- stmt
+  let* display_target =
+    match List.map (~&) clauses with
+    | [] -> Ok Display_upon_sysout
+    | [DisplayUpon target] -> display_target ~unsupported ~&target
+    | _ -> unsupported
+  in
+  let* () =
+    match display_target, items with
+    | (Display_upon_sysout | Display_upon_syserr | Display_upon_printer), _
+    | _, [_] -> Ok ()
+    | _ -> unsupported
+  in
+  let+ data_refs = map_list items ~f:(Expr.resolve_data_reference env) in
+  { data_refs = Array.of_list data_refs;
+    advancing = not ~&stmt.no_advancing;
+    display_target }
 
 let translate_move_statement env stmt =
   match ~&stmt with
@@ -788,6 +820,12 @@ let translate_unstring_statement { env; _ } visitor stmt acc =
     ~statement:(let+ s = Strings.translate_unstring env stmt in
                 IR_unstring s &@ loc)
 
+let translate_display_statement { env; _ } visitor stmt acc =
+  let display = translate_display env stmt and loc = ~@stmt in
+  translate_nonfatal_exception_handlers visitor ~loc ~&stmt.on_exception acc
+    ~condition:Display_condition
+    ~statement:(let+ d = display in IR_display d &@ loc)
+
 let translate_accept_statement { env; _ } visitor stmt acc =
   let acceptance, handlers = Accept.translate env stmt and loc = ~@stmt in
   translate_nonfatal_exception_handlers visitor ~loc handlers acc
@@ -915,7 +953,7 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
 
     method! fold_display' s acc =
       Cobol_common.Visitor.skip @@
-      append_statement (translate_display_statement env s) acc
+      translate_display_statement ctx visitor s acc
 
     method! fold_initialize' s acc =
       Cobol_common.Visitor.skip @@

@@ -139,7 +139,7 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
     count_down = begin fun ~vm:_ counter state ->
       Ok (Nondet (NEL.of_list (count_down counter state)))
     end;
-    display_fields = begin fun ~vm:_ ~advancing:_ fields state ->
+    display_fields = begin fun ~vm:_ ~advancing:_ ~target:_ fields state ->
       let line = String.concat "" (Array.to_list fields) in
       Ok { state with rev_trace = line :: state.rev_trace }
     end;
