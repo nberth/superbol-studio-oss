@@ -193,6 +193,7 @@ let remainder ~options ~vm:_ target ~checked state =
 let ec_overflow_class = 0x0a00
 let ec_screen_class = 0x0f00
 let ec_imp_accept = 0x0601
+let ec_imp_display = 0x0602
 
 let clear_exceptions ~vm:_ state =
   cob_reset_exception_code ();
@@ -205,4 +206,6 @@ let exception_raised ~vm:_ (condition: Cir_logic.Types.exception_condition)
      | Size_error_condition -> code land 0xff00 = ec_size_class
      | Overflow_condition -> code land 0xff00 = ec_overflow_class
      | Accept_condition -> code land 0xff00 = ec_screen_class ||
-                           code = ec_imp_accept)
+                           code = ec_imp_accept
+     | Display_condition -> code land 0xff00 = ec_screen_class ||
+                            code = ec_imp_display)

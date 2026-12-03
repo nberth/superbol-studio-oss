@@ -118,6 +118,7 @@ type exception_condition =
   | Size_error_condition
   | Overflow_condition
   | Accept_condition
+  | Display_condition
 
 type ('f, 'bool, 'r, 'm, 's, 'k) manager =
   {
@@ -156,7 +157,8 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       vm: 'vm -> ?status: 'f -> 's -> ('s * 'f) evaluation_result;
 
     display_fields:
-      vm: 'vm -> advancing: bool -> 'f array -> 's -> 's evaluation_result;
+      vm: 'vm -> advancing: bool -> target: display_target -> 'f array -> 's ->
+      's evaluation_result;
     move:
       vm: 'vm -> 'f -> into: 'f -> 's -> 's evaluation_result;
 
