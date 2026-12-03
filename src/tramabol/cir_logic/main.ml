@@ -161,6 +161,21 @@ let run_unstring ~vm { split_source; split_pointer; split_delimiters;
                     split_targets = List.rev rev_targets;
                     split_tallying } state
 
+let run_accept ~vm { accept_target; accept_source } state =
+  let* state, accept_target = eval_data_ref ~vm state accept_target in
+  let* state, accept_source =
+    match accept_source with
+    | Accept_environment name ->
+        let+ state, name = eval_data_ref ~vm state name in
+        state, Accept_environment name
+    | Accept_standard_input | Accept_date | Accept_date_yyyymmdd
+    | Accept_day | Accept_day_yyyyddd | Accept_day_of_week | Accept_time
+    | Accept_user_name | Accept_exception_status | Accept_environment_value
+    | Accept_argument_value | Accept_command_line as source ->
+        Ok (state, source)
+  in
+  vm.accept ~vm { accept_target; accept_source } state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -188,6 +203,8 @@ let run_straight_statement ~vm state stmt =
       run_string ~vm concatenation state
   | IR_unstring splitting ->
       run_unstring ~vm splitting state
+  | IR_accept acceptance ->
+      run_accept ~vm acceptance state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })

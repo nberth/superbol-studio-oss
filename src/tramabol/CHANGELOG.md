@@ -4,6 +4,7 @@ This file lists changes that are specific to TramaBOL.
 
 ## [_] Initial release
 
+- Support for `ACCEPT` statements without screen handling, and for passing command-line arguments to interpreted programs [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `STRING` and `UNSTRING` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `INSPECT` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `INITIALIZE` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)

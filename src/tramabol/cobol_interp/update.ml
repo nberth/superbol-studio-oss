@@ -80,6 +80,25 @@ let unstring ~vm:_ { split_source; split_pointer; split_delimiters;
   cob_unstring_finish ();
   Ok state
 
+let accept ~vm:_ { accept_target = f; accept_source } state =
+  Eval.raising @@ fun () ->
+  begin match accept_source with
+    | Accept_standard_input -> cob_accept f
+    | Accept_date -> cob_accept_date f
+    | Accept_date_yyyymmdd -> cob_accept_date_yyyymmdd f
+    | Accept_day -> cob_accept_day f
+    | Accept_day_yyyyddd -> cob_accept_day_yyyyddd f
+    | Accept_day_of_week -> cob_accept_day_of_week f
+    | Accept_time -> cob_accept_time f
+    | Accept_user_name -> cob_accept_user_name f
+    | Accept_exception_status -> cob_accept_exception_status f
+    | Accept_environment name -> cob_get_environment name f
+    | Accept_environment_value -> cob_accept_environment f
+    | Accept_argument_value -> cob_accept_arg_value f
+    | Accept_command_line -> cob_accept_command_line f
+  end;
+  Ok state
+
 let store_option flag =
   CobStoreOpt.(to_int @@ enc flag)
 

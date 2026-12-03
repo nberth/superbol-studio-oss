@@ -53,6 +53,7 @@ let manager ~options : manager =
     inspect = Update.inspect;
     string_concat = Update.string_concat;
     unstring = Update.unstring;
+    accept = Update.accept;
 
     arithmetic = Update.arithmetic;
     compute = Update.compute;
