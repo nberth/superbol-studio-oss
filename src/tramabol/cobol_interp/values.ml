@@ -27,7 +27,7 @@ let builder ~options : builder =
     fatal_exceptions = options.fatal_exceptions;
   }
 
-let manager : manager =
+let manager ~options : manager =
   Cir_logic.Types.{
     mode = Det_mode;
 
@@ -53,4 +53,5 @@ let manager : manager =
 
     arithmetic = Update.arithmetic;
     compute = Update.compute;
+    divide_remainder = Update.divide_remainder ~options;
   }

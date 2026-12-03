@@ -42,11 +42,13 @@ let fatal_exceptions ~fatal_division_by_zero ~fatal_size_error
   | Size Other_size_error -> fatal_size_error
   | e -> Cir_builder.Types.default_fatal_exceptions e
 
-let options ~max_steps ~fatal_division_by_zero ~fatal_size_error =
+let options ~max_steps ~fatal_division_by_zero ~fatal_size_error
+    ~iso_remainder =
   Cobol_interp.Main.{
     default_options with
     fatal_exceptions =
       fatal_exceptions ~fatal_division_by_zero ~fatal_size_error;
+    iso_remainder;
     run_options = { default_options.run_options with max_steps } }
 
 let run ~options (typeck_outputs: Cobol_typeck.Outputs.t) =
@@ -78,7 +80,8 @@ let main ?style_renderer ?utf_8 () =
   and show_only = ref false
   and max_steps = ref None
   and fatal_division_by_zero = ref false
-  and fatal_size_error = ref false in
+  and fatal_size_error = ref false
+  and iso_remainder = ref false in
   let args =
     common_args @ [
       [],
@@ -100,6 +103,12 @@ let main ?style_renderer ?utf_8 () =
       EZCMD.info "Abort execution on any size error, including any \
                   division by zero, that is not guarded by an ON SIZE ERROR \
                   phrase";
+
+      ["iso-remainder"], Arg.Set iso_remainder,
+      EZCMD.info "Leave REMAINDER targets unchanged when the quotient of a \
+                  DIVIDE statement has a size error that is handled by an \
+                  ON SIZE ERROR phrase, as ISO requires (GnuCOBOL stores \
+                  them anyway)";
     ]
   in
   EZCMD.main ~version:Version.version @@
@@ -110,6 +119,7 @@ let main ?style_renderer ?utf_8 () =
       options ~max_steps:!max_steps
         ~fatal_division_by_zero:!fatal_division_by_zero
         ~fatal_size_error:!fatal_size_error
+        ~iso_remainder:!iso_remainder
     in
     if !show_only
     then show ~options parser_outputs

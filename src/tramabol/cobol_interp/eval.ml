@@ -36,10 +36,10 @@ let with_decimal f =
     ~finally:(fun () -> cob_decimal_clear d; CobDecimal.free d)
 
 let decimal_operation = function
-  | Plus -> cob_decimal_add
-  | Minus -> cob_decimal_sub
-  | Times -> cob_decimal_mul
-  | Divide -> cob_decimal_div
+  | Sum -> cob_decimal_add
+  | Difference -> cob_decimal_sub
+  | Product -> cob_decimal_mul
+  | Quotient -> cob_decimal_div
   | Power -> cob_decimal_pow
 
 (** Exception codes from libcob's [exception.def]. *)
@@ -89,7 +89,7 @@ let rec arithmetic ~vm d e =
       with_decimal begin fun d' ->
         let+ () = arithmetic ~vm d' right in
         decimal_operation operator d d';
-        if operator = Divide && !first_zero_division_loc = None &&
+        if operator = Quotient && !first_zero_division_loc = None &&
            cob_get_exception_code () = ec_size_zero_divide
         then first_zero_division_loc := Some loc
       end
