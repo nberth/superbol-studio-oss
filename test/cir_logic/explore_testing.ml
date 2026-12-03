@@ -154,6 +154,7 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
     inspect = (fun ~vm:_ _ _ state -> Ok state);
     string_concat = (fun ~vm:_ _ state -> Ok state);
     unstring = (fun ~vm:_ _ state -> Ok state);
+    accept = (fun ~vm:_ _ state -> Ok state);
     stop = begin fun ~vm:_ ?status state ->
       Ok (state, Option.value status ~default:"0")
     end;
