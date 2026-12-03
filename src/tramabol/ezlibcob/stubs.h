@@ -555,6 +555,12 @@ COB_EXPIMP void cob_string_delimited	(cob_field *);
 COB_EXPIMP void cob_string_append	(cob_field *);
 COB_EXPIMP void cob_string_finish	(void);
 
+COB_EXPIMP void cob_unstring_init	(cob_field *, cob_field *, const size_t);
+COB_EXPIMP void cob_unstring_delimited	(cob_field *, const cob_u32_t);
+COB_EXPIMP void cob_unstring_into	(cob_field *, cob_field *, cob_field *);
+COB_EXPIMP void cob_unstring_tallying	(cob_field *);
+COB_EXPIMP void cob_unstring_finish	(void);
+
 
 // (*   Functions in move.c       *)
 

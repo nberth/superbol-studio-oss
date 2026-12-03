@@ -22,13 +22,6 @@ open Syntax
 
 let error e = Error (NEL.one e)
 
-let map_list ~f l =
-  Result.map List.rev @@
-  List.fold_left begin fun acc x ->
-    let+ y = f x and+ acc in
-    y :: acc
-  end (Ok []) l
-
 let operand env ~loc (x: ident_or_nonnum) =
   Expr.resolve_field_reference env (x &@ loc)
 

@@ -22,6 +22,17 @@ let ( and* ) r s =
   | Error e, Error f -> Error Types.NEL.(append f e)    (* note: reverse order *)
 let ( and+ ) = ( and* )
 
+let map_list ~f l =
+  Result.map List.rev @@
+  List.fold_left begin fun acc x ->
+    let+ y = f x and+ acc in
+    y :: acc
+  end (Ok []) l
+
+let map_option ~f = function
+  | None -> Ok None
+  | Some x -> let+ y = f x in Some y
+
 module INFIX = struct
   let ( >>= ) = Result.bind
   let ( =<< ) a b = b >>= a

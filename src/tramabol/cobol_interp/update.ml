@@ -49,6 +49,37 @@ let inspect ~vm:_ inspected { inspect_mode; inspect_operations } state =
   if inspect_mode <> Inspect_converting then cob_inspect_finish ();
   Ok state
 
+let field_or_null = function
+  | Some f -> f
+  | None -> CobField.null ()
+
+let string_concat ~vm:_ { concat_target; concat_pointer; concat_parts } state =
+  Eval.raising @@ fun () ->
+  cob_string_init concat_target (field_or_null concat_pointer);
+  List.iter begin fun { part_delimiter; part_sources } ->
+    cob_string_delimited (field_or_null part_delimiter);
+    List.iter cob_string_append part_sources
+  end concat_parts;
+  cob_string_finish ();
+  Ok state
+
+let unstring ~vm:_ { split_source; split_pointer; split_delimiters;
+                     split_targets; split_tallying } state =
+  Eval.raising @@ fun () ->
+  cob_unstring_init split_source (field_or_null split_pointer)
+    (U64.of_int_unsafe @@ List.length split_delimiters);
+  List.iter begin fun { delimiter; delimiter_all } ->
+    cob_unstring_delimited delimiter
+      (if delimiter_all then U32.one else U32.zero)
+  end split_delimiters;
+  List.iter begin fun { split_into; split_delimiter_in; split_count } ->
+    cob_unstring_into split_into (field_or_null split_delimiter_in)
+      (field_or_null split_count)
+  end split_targets;
+  Option.iter cob_unstring_tallying split_tallying;
+  cob_unstring_finish ();
+  Ok state
+
 let store_option flag =
   CobStoreOpt.(to_int @@ enc flag)
 
