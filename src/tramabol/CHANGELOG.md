@@ -4,6 +4,7 @@ This file lists changes that are specific to TramaBOL.
 
 ## [_] Initial release
 
+- Support for `INITIALIZE` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `MULTIPLY` and `DIVIDE` statements, except `DIVIDE … REMAINDER` [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `COMPUTE` statements [#756](https://github.com/OCamlPro/superbol-studio-oss/pull/756)
 - Support for `EVALUATE` statements [#722](https://github.com/OCamlPro/superbol-studio-oss/pull/722)
