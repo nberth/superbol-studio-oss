@@ -675,17 +675,16 @@ let translate_giving env ~loc ~unsupported left operator right giving =
   in
   { compute_expr; compute_targets; compute_keep_on_size_error = false }
 
-(** Appends [statement] to the current block.  With size error handlers, the
-    statement keeps its targets unchanged on a size error, and the block then
-    branches to the handlers.  Without handlers, the enabled checks among
-    [division_by_zero_checks] and a check for other size errors follow the
-    statement (see {!size_error_checks}). *)
-let translate_size_error_handlers env visitor ~loc ~statement
-    ~division_by_zero_checks { dual_handler_pos; dual_handler_neg } acc =
+(** Appends [statement ~guarded] to the current block.  [guarded] tells
+    whether there are exception handlers.  With handlers, the block then
+    branches to them on [condition].  Without handlers, [checks] follow the
+    statement. *)
+let translate_exception_handlers visitor ~loc ~condition ~checks ~statement
+    { dual_handler_pos; dual_handler_neg } acc =
   match dual_handler_pos, dual_handler_neg with
   | [], [] ->
-      append_statement (statement ~keep_on_size_error:false) acc |>
-      append_checks ~loc (size_error_checks env ~loc division_by_zero_checks)
+      append_statement (statement ~guarded:false) acc |>
+      append_checks ~loc checks
   | _ ->
       let join, acc = reserve_label acc in
       let handler_label statements acc =
@@ -693,8 +692,8 @@ let translate_size_error_handlers env visitor ~loc ~statement
         | [] -> join, acc
         | _ -> reserve_label acc
       in
-      let on_size_error, acc = handler_label dual_handler_pos acc in
-      let not_on_size_error, acc = handler_label dual_handler_neg acc in
+      let on_exception, acc = handler_label dual_handler_pos acc in
+      let not_on_exception, acc = handler_label dual_handler_neg acc in
       let translate_handler label statements acc =
         match statements with
         | [] -> acc
@@ -702,15 +701,26 @@ let translate_size_error_handlers env visitor ~loc ~statement
                end_block ~terminator:(goto ~loc join)
       in
       let branch =
-        IR_branch { condition =
-                      Cond_exception_raised (Size_condition Any_size_error);
-                    if_true = on_size_error; if_false = not_on_size_error }
+        IR_branch { condition = Cond_exception_raised condition;
+                    if_true = on_exception; if_false = not_on_exception }
       in
-      append_statement (statement ~keep_on_size_error:true) acc |>
+      append_statement (statement ~guarded:true) acc |>
       end_block ~terminator:(Ok (branch &@ loc)) |>
-      translate_handler on_size_error dual_handler_pos |>
-      translate_handler not_on_size_error dual_handler_neg |>
+      translate_handler on_exception dual_handler_pos |>
+      translate_handler not_on_exception dual_handler_neg |>
       open_at join
+
+(** Appends [statement] to the current block.  With size error handlers, the
+    statement keeps its targets unchanged on a size error, and the block then
+    branches to the handlers.  Without handlers, the enabled checks among
+    [division_by_zero_checks] and a check for other size errors follow the
+    statement (see {!size_error_checks}). *)
+let translate_size_error_handlers env visitor ~loc ~statement
+    ~division_by_zero_checks handlers acc =
+  translate_exception_handlers visitor ~loc handlers acc
+    ~condition:(Size_condition Any_size_error)
+    ~checks:(size_error_checks env ~loc division_by_zero_checks)
+    ~statement:(fun ~guarded -> statement ~keep_on_size_error:guarded)
 
 let translate_arithmetic_operation env visitor ~loc handlers arithmetic acc =
   let division_by_zero_checks = match arithmetic with
@@ -745,6 +755,27 @@ let translate_division env visitor ~loc handlers division acc =
       let+ d = division in
       IR_divide_remainder { d with division_keep_on_size_error } &@ loc
     end acc
+
+(** Like {!translate_exception_handlers}, for exceptions that are never
+    fatal.  Without handlers, nothing follows [statement]. *)
+let translate_nonfatal_exception_handlers visitor ~loc ~condition ~statement
+    handlers acc =
+  translate_exception_handlers visitor ~loc handlers acc ~condition ~checks:[]
+    ~statement:(fun ~guarded:_ -> statement)
+
+let translate_string_statement { env; _ } visitor stmt acc =
+  let loc = ~@stmt in
+  translate_nonfatal_exception_handlers visitor ~loc ~&stmt.string_on_overflow
+    acc ~condition:Overflow_condition
+    ~statement:(let+ c = Strings.translate_string env stmt in
+                IR_string c &@ loc)
+
+let translate_unstring_statement { env; _ } visitor stmt acc =
+  let loc = ~@stmt in
+  translate_nonfatal_exception_handlers visitor ~loc
+    ~&stmt.unstring_on_overflow acc ~condition:Overflow_condition
+    ~statement:(let+ s = Strings.translate_unstring env stmt in
+                IR_unstring s &@ loc)
 
 let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
     stmt acc =
@@ -850,7 +881,8 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
       | Add _ | Compute _ | Display _ | Divide _ | Evaluate _ | Exit _
       | GoBack _ | GoTo _ | If _ | Initialize _ | Inspect _ | Move _
-      | Multiply _ | PerformInline _ | PerformTarget _ | Stop _ | Subtract _ ->
+      | Multiply _ | PerformInline _ | PerformTarget _ | Stop _ | String _
+      | Subtract _ | Unstring _ ->
           Cobol_common.Visitor.do_children acc
       | _ ->                                         (* explicitly unsupported *)
           Cobol_common.Visitor.skip @@
@@ -892,6 +924,14 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       Cobol_common.Visitor.skip @@
       translate_arithmetic_statement ctx visitor s acc ~operator:Add
         ~statement:(fun s -> Cobol_procedure.Types.Add s)
+
+    method! fold_string_stmt' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_string_statement ctx visitor s acc
+
+    method! fold_unstring' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_unstring_statement ctx visitor s acc
 
     method! fold_compute' s acc =
       Cobol_common.Visitor.skip @@

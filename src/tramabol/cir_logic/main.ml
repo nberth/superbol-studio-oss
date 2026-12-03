@@ -102,6 +102,65 @@ let eval_inspection ~vm state { inspect_mode; inspect_operations } =
   in
   state, { inspect_mode; inspect_operations = List.rev rev_operations }
 
+let eval_list ~vm state l =
+  let+ state, rev_l =
+    List.fold_left begin fun acc x ->
+      let* state, l = acc in
+      let+ state, x = eval_data_ref ~vm state x in
+      state, x :: l
+    end (Ok (state, [])) l
+  in
+  state, List.rev rev_l
+
+let eval_option ~vm state = function
+  | None ->
+      Ok (state, None)
+  | Some x ->
+      let+ state, x = eval_data_ref ~vm state x in
+      state, Some x
+
+let run_string ~vm { concat_target; concat_pointer; concat_parts } state =
+  let* state, concat_target = eval_data_ref ~vm state concat_target in
+  let* state, concat_pointer = eval_option ~vm state concat_pointer in
+  let* state, rev_parts =
+    List.fold_left begin fun acc { part_delimiter; part_sources } ->
+      let* state, parts = acc in
+      let* state, part_delimiter = eval_option ~vm state part_delimiter in
+      let+ state, part_sources = eval_list ~vm state part_sources in
+      state, { part_delimiter; part_sources } :: parts
+    end (Ok (state, [])) concat_parts
+  in
+  vm.string_concat ~vm { concat_target; concat_pointer;
+                         concat_parts = List.rev rev_parts } state
+
+let run_unstring ~vm { split_source; split_pointer; split_delimiters;
+                       split_targets; split_tallying } state =
+  let* state, split_source = eval_data_ref ~vm state split_source in
+  let* state, split_pointer = eval_option ~vm state split_pointer in
+  let* state, rev_delimiters =
+    List.fold_left begin fun acc { delimiter; delimiter_all } ->
+      let* state, delimiters = acc in
+      let+ state, delimiter = eval_data_ref ~vm state delimiter in
+      state, { delimiter; delimiter_all } :: delimiters
+    end (Ok (state, [])) split_delimiters
+  in
+  let* state, rev_targets =
+    List.fold_left begin fun acc { split_into; split_delimiter_in;
+                                   split_count } ->
+      let* state, targets = acc in
+      let* state, split_into = eval_data_ref ~vm state split_into in
+      let* state, split_delimiter_in =
+        eval_option ~vm state split_delimiter_in in
+      let+ state, split_count = eval_option ~vm state split_count in
+      state, { split_into; split_delimiter_in; split_count } :: targets
+    end (Ok (state, [])) split_targets
+  in
+  let* state, split_tallying = eval_option ~vm state split_tallying in
+  vm.unstring ~vm { split_source; split_pointer;
+                    split_delimiters = List.rev rev_delimiters;
+                    split_targets = List.rev rev_targets;
+                    split_tallying } state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -125,6 +184,10 @@ let run_straight_statement ~vm state stmt =
       let* state, inspected = eval_data_ref ~vm state inspected in
       let* state, inspection = eval_inspection ~vm state inspection in
       vm.inspect ~vm inspected inspection state
+  | IR_string concatenation ->
+      run_string ~vm concatenation state
+  | IR_unstring splitting ->
+      run_unstring ~vm splitting state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })

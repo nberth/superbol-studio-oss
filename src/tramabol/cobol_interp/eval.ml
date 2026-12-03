@@ -45,6 +45,7 @@ let decimal_operation = function
 (** Exception codes from libcob's [exception.def]. *)
 let ec_size_class = 0x1000                             (* EC-SIZE, any *)
 let ec_size_zero_divide = 0x1007                       (* EC-SIZE-ZERO-DIVIDE *)
+let ec_overflow_class = 0x0a00                         (* EC-OVERFLOW, any *)
 
 (** Location of the first [/] operator that divided by zero, in the last
     operation run with {!raising}. *)
@@ -68,6 +69,8 @@ let exception_raised (c: exception_condition) =
       code = ec_size_zero_divide
   | Size_condition Division_by_zero_raised_at loc ->
       code = ec_size_zero_divide && !first_zero_division_loc = Some loc
+  | Overflow_condition ->
+      code land 0xff00 = ec_overflow_class
 
 (** Evaluates [e] into [d].  A division by zero gives NaN and sets
     EC-SIZE-ZERO-DIVIDE.  {!first_zero_division_loc} records the first one.
