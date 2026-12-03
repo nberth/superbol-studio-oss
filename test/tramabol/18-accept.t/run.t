@@ -412,127 +412,127 @@
                        }
                      }; field_initial_value = None }};
                  data_ref_loc = <opaque>; data_refmod = None }]};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: D6
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 6, scale = 0, signed = false)
-                          }
-                        }
-                      }; field_initial_value = None }};
-                  data_ref_loc = <opaque>; data_refmod = None };
-                { data_field = (Constant_field " "); data_ref_loc = <opaque>;
-                  data_refmod = None };
-                { data_field =
-                  Field_in_memory {field = (Fixed_field "        ");
-                    field_info =
-                    { field_definition = {
-                        qualname: D8
-                        offset: 0
-                        size: 64
-                        size-max: 64
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 8, scale = 0, signed = false)
-                          }
-                        }
-                      }; field_initial_value = None }};
-                  data_ref_loc = <opaque>; data_refmod = None };
-                { data_field = (Constant_field " "); data_ref_loc = <opaque>;
-                  data_refmod = None };
-                { data_field =
-                  Field_in_memory {field = (Fixed_field "     ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y5
-                        offset: 0
-                        size: 40
-                        size-max: 40
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 5, scale = 0, signed = false)
-                          }
-                        }
-                      }; field_initial_value = None }};
-                  data_ref_loc = <opaque>; data_refmod = None };
-                { data_field = (Constant_field " "); data_ref_loc = <opaque>;
-                  data_refmod = None };
-                { data_field =
-                  Field_in_memory {field = (Fixed_field "       ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y7
-                        offset: 0
-                        size: 56
-                        size-max: 56
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 7, scale = 0, signed = false)
-                          }
-                        }
-                      }; field_initial_value = None }};
-                  data_ref_loc = <opaque>; data_refmod = None };
-                { data_field = (Constant_field " "); data_ref_loc = <opaque>;
-                  data_refmod = None };
-                { data_field =
-                  Field_in_memory {field = (Fixed_field " ");
-                    field_info =
-                    { field_definition = {
-                        qualname: W
-                        offset: 0
-                        size: 8
-                        size-max: 8
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 1, scale = 0, signed = false)
-                          }
-                        }
-                      }; field_initial_value = None }};
-                  data_ref_loc = <opaque>; data_refmod = None };
-                { data_field = (Constant_field " "); data_ref_loc = <opaque>;
-                  data_refmod = None };
-                { data_field =
-                  Field_in_memory {field = (Fixed_field "        ");
-                    field_info =
-                    { field_definition = {
-                        qualname: T
-                        offset: 0
-                        size: 64
-                        size-max: 64
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(8)
-                          }
-                        }
-                      }; field_initial_value = None }};
-                  data_ref_loc = <opaque>; data_refmod = None }
-                |];
-              advancing = true}
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: D6
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 6, scale = 0, signed = false)
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field = (Constant_field " ");
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field =
+                     Field_in_memory {field = (Fixed_field "        ");
+                       field_info =
+                       { field_definition = {
+                           qualname: D8
+                           offset: 0
+                           size: 64
+                           size-max: 64
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 8, scale = 0, signed = false)
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field = (Constant_field " ");
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field =
+                     Field_in_memory {field = (Fixed_field "     ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y5
+                           offset: 0
+                           size: 40
+                           size-max: 40
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 5, scale = 0, signed = false)
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field = (Constant_field " ");
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field =
+                     Field_in_memory {field = (Fixed_field "       ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y7
+                           offset: 0
+                           size: 56
+                           size-max: 56
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 7, scale = 0, signed = false)
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field = (Constant_field " ");
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field =
+                     Field_in_memory {field = (Fixed_field " ");
+                       field_info =
+                       { field_definition = {
+                           qualname: W
+                           offset: 0
+                           size: 8
+                           size-max: 8
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 1, scale = 0, signed = false)
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field = (Constant_field " ");
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field =
+                     Field_in_memory {field = (Fixed_field "        ");
+                       field_info =
+                       { field_definition = {
+                           qualname: T
+                           offset: 0
+                           size: 64
+                           size-max: 64
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(8)
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout })
             |];
           block_term = IR_stop {optional_status = None} }
         |];

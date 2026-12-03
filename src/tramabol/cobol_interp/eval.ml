@@ -48,6 +48,7 @@ let ec_size_zero_divide = 0x1007                       (* EC-SIZE-ZERO-DIVIDE *)
 let ec_overflow_class = 0x0a00                         (* EC-OVERFLOW, any *)
 let ec_screen_class = 0x0f00                           (* EC-SCREEN, any *)
 let ec_imp_accept = 0x0601                             (* EC-IMP-ACCEPT *)
+let ec_imp_display = 0x0602                            (* EC-IMP-DISPLAY *)
 
 (** Location of the first [/] operator that divided by zero, in the last
     operation run with {!raising}. *)
@@ -75,6 +76,8 @@ let exception_raised (c: exception_condition) =
       code land 0xff00 = ec_overflow_class
   | Accept_condition ->
       code land 0xff00 = ec_screen_class || code = ec_imp_accept
+  | Display_condition ->
+      code land 0xff00 = ec_screen_class || code = ec_imp_display
 
 (** Evaluates [e] into [d].  A division by zero gives NaN and sets
     EC-SIZE-ZERO-DIVIDE.  {!first_zero_division_loc} records the first one.

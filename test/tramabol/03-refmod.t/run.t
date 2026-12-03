@@ -207,520 +207,522 @@
     module_proc =
     { proc_blocks =
       [|{ block_stmts =
-          [|IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 1/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 2/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 3/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 1/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 4/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 3/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 6/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 1/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 6/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref =
-                                  Field_in_memory {field = (Fixed_field " ");
-                                    field_info =
-                                    { field_definition = {
-                                        qualname: ONE
-                                        offset: 0
-                                        size: 8
-                                        size-max: 8
-                                        layout: {
-                                          elementary
-                                          usage: {
-                                            display
-                                            category:
-                                             NUMERIC(digits = 1, scale = 0,
-                                                     signed = false)
-                                          }
-                                          value: 1
-                                        }
-                                      }; field_initial_value = (Some 1/int32) }};
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 1/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 3/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 4/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 6/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "      ");
-                    field_info =
-                    { field_definition = {
-                        qualname: X
-                        offset: 0
-                        size: 48
-                        size-max: 48
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category: ALPHANUMERIC(6)
-                          }
-                          value: "ABCDEF"
-                        }
-                      }; field_initial_value = (Some "ABCDEF") }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref =
-                            Field_in_memory {field = (Fixed_field " ");
-                              field_info =
-                              { field_definition = {
-                                  qualname: ONE
-                                  offset: 0
-                                  size: 8
-                                  size-max: 8
-                                  layout: {
-                                    elementary
-                                    usage: {
-                                      display
-                                      category:
-                                       NUMERIC(digits = 1, scale = 0,
-                                               signed = false)
-                                    }
-                                    value: 1
-                                  }
-                                }; field_initial_value = (Some 1/int32) }};
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "   ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y
-                        offset: 0
-                        size: 24
-                        size-max: 24
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 3, scale = 0, signed = false)
-                          }
-                          value: 123
-                        }
-                      }; field_initial_value = (Some 123/int32) }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 1/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 3/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "   ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y
-                        offset: 0
-                        size: 24
-                        size-max: 24
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 3, scale = 0, signed = false)
-                          }
-                          value: 123
-                        }
-                      }; field_initial_value = (Some 123/int32) }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 2/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 2/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "   ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y
-                        offset: 0
-                        size: 24
-                        size-max: 24
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 3, scale = 0, signed = false)
-                          }
-                          value: 123
-                        }
-                      }; field_initial_value = (Some 123/int32) }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 3/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length =
-                          (Some { field_ref = (Constant_field 1/int32);
-                                  field_ref_loc = <opaque> })
-                          })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "   ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y
-                        offset: 0
-                        size: 24
-                        size-max: 24
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 3, scale = 0, signed = false)
-                          }
-                          value: 123
-                        }
-                      }; field_initial_value = (Some 123/int32) }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 1/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "   ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y
-                        offset: 0
-                        size: 24
-                        size-max: 24
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 3, scale = 0, signed = false)
-                          }
-                          value: 123
-                        }
-                      }; field_initial_value = (Some 123/int32) }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 2/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true};
-            IR_display {
-              data_refs =
-              [|{ data_field =
-                  Field_in_memory {field = (Fixed_field "   ");
-                    field_info =
-                    { field_definition = {
-                        qualname: Y
-                        offset: 0
-                        size: 24
-                        size-max: 24
-                        layout: {
-                          elementary
-                          usage: {
-                            display
-                            category:
-                             NUMERIC(digits = 3, scale = 0, signed = false)
-                          }
-                          value: 123
-                        }
-                      }; field_initial_value = (Some 123/int32) }};
-                  data_ref_loc = <opaque>;
-                  data_refmod =
-                  (Some { refmod_left =
-                          { field_ref = (Constant_field 3/int32);
-                            field_ref_loc = <opaque> };
-                          refmod_length = None })
-                  }
-                |];
-              advancing = true}
+          [|(IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 1/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 2/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 3/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 1/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 4/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 3/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 6/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 1/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 6/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref =
+                                     Field_in_memory {
+                                       field = (Fixed_field " ");
+                                       field_info =
+                                       { field_definition = {
+                                           qualname: ONE
+                                           offset: 0
+                                           size: 8
+                                           size-max: 8
+                                           layout: {
+                                             elementary
+                                             usage: {
+                                               display
+                                               category:
+                                                NUMERIC(digits = 1, scale = 0,
+                                                        signed = false)
+                                             }
+                                             value: 1
+                                           }
+                                         };
+                                         field_initial_value = (Some 1/int32) }};
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 1/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 3/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 4/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 6/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "      ");
+                       field_info =
+                       { field_definition = {
+                           qualname: X
+                           offset: 0
+                           size: 48
+                           size-max: 48
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category: ALPHANUMERIC(6)
+                             }
+                             value: "ABCDEF"
+                           }
+                         }; field_initial_value = (Some "ABCDEF") }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref =
+                               Field_in_memory {field = (Fixed_field " ");
+                                 field_info =
+                                 { field_definition = {
+                                     qualname: ONE
+                                     offset: 0
+                                     size: 8
+                                     size-max: 8
+                                     layout: {
+                                       elementary
+                                       usage: {
+                                         display
+                                         category:
+                                          NUMERIC(digits = 1, scale = 0,
+                                                  signed = false)
+                                       }
+                                       value: 1
+                                     }
+                                   }; field_initial_value = (Some 1/int32) }};
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 3, scale = 0, signed = false)
+                             }
+                             value: 123
+                           }
+                         }; field_initial_value = (Some 123/int32) }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 1/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 3/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 3, scale = 0, signed = false)
+                             }
+                             value: 123
+                           }
+                         }; field_initial_value = (Some 123/int32) }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 2/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 2/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 3, scale = 0, signed = false)
+                             }
+                             value: 123
+                           }
+                         }; field_initial_value = (Some 123/int32) }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 3/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length =
+                             (Some { field_ref = (Constant_field 1/int32);
+                                     field_ref_loc = <opaque> })
+                             })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 3, scale = 0, signed = false)
+                             }
+                             value: 123
+                           }
+                         }; field_initial_value = (Some 123/int32) }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 1/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 3, scale = 0, signed = false)
+                             }
+                             value: 123
+                           }
+                         }; field_initial_value = (Some 123/int32) }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 2/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout });
+            (IR_display
+               { data_refs =
+                 [|{ data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: Y
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 3, scale = 0, signed = false)
+                             }
+                             value: 123
+                           }
+                         }; field_initial_value = (Some 123/int32) }};
+                     data_ref_loc = <opaque>;
+                     data_refmod =
+                     (Some { refmod_left =
+                             { field_ref = (Constant_field 3/int32);
+                               field_ref_loc = <opaque> };
+                             refmod_length = None })
+                     }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout })
             |];
           block_term = IR_stop {optional_status = None} }
         |];
