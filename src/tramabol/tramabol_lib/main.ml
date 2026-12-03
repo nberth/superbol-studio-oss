@@ -37,13 +37,14 @@ let parse_n_typeck { preproc_options; parser_options; platform; _ } filename =
   end
 
 let run ~max_steps ~fatal_division_by_zero ~fatal_size_error ~iso_remainder
-    (typeck_outputs: Cobol_typeck.Outputs.t) =
+    ~program_args (typeck_outputs: Cobol_typeck.Outputs.t) =
   let options =
     Cobol_interp.Main.{
       default_options with
       fatal_division_by_zero;
       fatal_size_error;
       iso_remainder;
+      program_args;
       run_options = { default_options.run_options with max_steps } }
   in
   match Cobol_interp.Main.run_group ~options typeck_outputs.group with
@@ -68,6 +69,7 @@ let main ?style_renderer ?utf_8 () =
   Pretty.init_formatters ?style_renderer ?utf_8 ();
   Printexc.record_backtrace true;
   let file = ref None
+  and program_args = ref []
   and common, common_args = Superbol_free_lib.Common_args.get ()
   and show_only = ref false
   and max_steps = ref None
@@ -77,8 +79,13 @@ let main ?style_renderer ?utf_8 () =
   let args =
     common_args @ [
       [],
-      Arg.Anon (0, fun f -> file := Some f),
-      EZCMD.info ~docv:"FILE" "COBOL file to interpret";
+      Arg.Anons begin function
+        | [] -> ()
+        | f :: args -> file := Some f; program_args := args
+      end,
+      EZCMD.info ~docv:"FILE [ARG...]" "COBOL file to interpret, followed by \
+                                       the command-line arguments of the \
+                                       program";
 
       ["show"], Arg.Set show_only,
       EZCMD.info ~docv:"BOOL" "Dump TramaBOL's internal representation, and then \
@@ -111,4 +118,5 @@ let main ?style_renderer ?utf_8 () =
     else run parser_outputs ~max_steps:!max_steps
         ~fatal_division_by_zero:!fatal_division_by_zero
         ~fatal_size_error:!fatal_size_error ~iso_remainder:!iso_remainder
+        ~program_args:!program_args
   end

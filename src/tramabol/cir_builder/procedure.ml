@@ -618,6 +618,15 @@ let translate_unstring_statement { env; _ } visitor stmt acc =
       IR_checked_unstring { splitting; on_overflow; not_on_overflow } &@ loc
     end
 
+let translate_accept_statement { env; _ } visitor stmt acc =
+  let acceptance, handlers = Accept.translate env stmt and loc = ~@stmt in
+  translate_exception_handlers visitor ~loc handlers acc
+    ~unchecked:(let+ a = acceptance in IR_accept a &@ loc)
+    ~checked:begin fun ~on_exception ~not_on_exception ->
+      let+ acceptance in
+      IR_checked_accept { acceptance; on_exception; not_on_exception } &@ loc
+    end
+
 let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
     stmt acc =
   translate_arithmetic_operation visitor ~loc:~@stmt
@@ -719,7 +728,7 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       | NextSentence ->
           Cobol_common.Visitor.skip @@
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
-      | Add _ | Compute _ | Display _ | Divide _ | Evaluate _ | Exit _
+      | Accept _ | Add _ | Compute _ | Display _ | Divide _ | Evaluate _ | Exit _
       | GoBack _ | GoTo _ | If _ | Initialize _ | Inspect _ | Move _
       | Multiply _ | PerformInline _ | PerformTarget _ | Stop _ | String _
       | Subtract _ | Unstring _ ->
@@ -764,6 +773,10 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       Cobol_common.Visitor.skip @@
       translate_arithmetic_statement ctx visitor s acc ~operator:Add
         ~statement:(fun s -> Cobol_procedure.Types.Add s)
+
+    method! fold_accept' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_accept_statement ctx visitor s acc
 
     method! fold_string_stmt' s acc =
       Cobol_common.Visitor.skip @@

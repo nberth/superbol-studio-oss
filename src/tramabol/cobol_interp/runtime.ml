@@ -13,19 +13,23 @@
 
 open Ezlibcob.V1
 
-let start () =
-  let argv = CArray.create (CPtr Char) 2 in
-  CArray.set argv 0 (CArray.to_ptr (CArray.of_string "main\000"));
-  CArray.set argv 1 (CPtr.null Char);
-  cob_init S32.one (CArray.to_ptr argv)
+let start ~args =
+  let args = "main" :: args in
+  let argc = List.length args in
+  let argv = CArray.create (CPtr Char) (argc + 1) in
+  List.iteri begin fun i arg ->
+    CArray.set argv i (CArray.to_ptr (CArray.of_string (arg ^ "\000")))
+  end args;
+  CArray.set argv argc (CPtr.null Char);
+  cob_init (S32.of_int_unsafe argc) (CArray.to_ptr argv)
 
 let stop () =
   (* Never leave the interpreter like this... *)
   (* cob_stop_run S32.zero *)
   ()
 
-let run ~f =
-  start ();
+let run ~args ~f =
+  start ~args;
   let res = try f () with e -> stop (); raise e in
   stop ();
   res

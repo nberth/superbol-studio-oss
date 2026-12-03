@@ -51,13 +51,12 @@ let manager ~options : manager =
     inspect = Update.inspect;
     string_concat = Update.string_concat;
     unstring = Update.unstring;
-    clear_overflow = Update.clear_overflow;
-    overflow = Update.overflow;
+    accept = Update.accept;
 
     arithmetic = Update.arithmetic ~options;
     compute = Update.compute ~options;
     divide_quotient = Update.divide_quotient ~options;
     remainder = Update.remainder ~options;
-    clear_size_error = Update.clear_size_error;
-    size_error = Update.size_error;
+    clear_exceptions = Update.clear_exceptions;
+    exception_raised = Update.exception_raised;
   }

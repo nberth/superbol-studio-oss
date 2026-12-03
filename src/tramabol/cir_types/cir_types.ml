@@ -241,6 +241,8 @@ type 'f straight_statement =
       'f data_reference concatenation
   | IR_unstring of
       'f data_reference splitting
+  | IR_accept of
+      'f data_reference acceptance
 
 and 'f arithmetic_operation =
   {
@@ -355,6 +357,28 @@ and 'a split_target =
     split_count: 'a option;
   }
 
+(** ACCEPT statements, with operands of type ['a]. *)
+and 'a acceptance =
+  {
+    accept_target: 'a;
+    accept_source: 'a accept_source;
+  }
+
+and 'a accept_source =
+  | Accept_standard_input
+  | Accept_date
+  | Accept_date_yyyymmdd
+  | Accept_day
+  | Accept_day_yyyyddd
+  | Accept_day_of_week
+  | Accept_time
+  | Accept_user_name
+  | Accept_exception_status
+  | Accept_environment of 'a                 (* value of the given variable *)
+  | Accept_environment_value
+  | Accept_argument_value
+  | Accept_command_line
+
 [@@deriving show { with_path = false }]
 
 (** Control-flow graph of basic blocks, where every block is designated by its
@@ -441,6 +465,12 @@ and 'f terminator =
         splitting: 'f data_reference splitting;
         on_overflow: label;
         not_on_overflow: label;
+      }
+  | IR_checked_accept of
+      {
+        acceptance: 'f data_reference acceptance;
+        on_exception: label;
+        not_on_exception: label;
       }
   | IR_stop of
       {

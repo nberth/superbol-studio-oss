@@ -154,10 +154,9 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
     inspect = (fun ~vm:_ _ _ state -> Ok state);
     string_concat = (fun ~vm:_ _ state -> Ok state);
     unstring = (fun ~vm:_ _ state -> Ok state);
-    clear_overflow = (fun ~vm:_ state -> Ok state);
-    overflow = (fun ~vm:_ state -> Ok (state, ()));
-    clear_size_error = (fun ~vm:_ state -> Ok state);
-    size_error = (fun ~vm:_ state -> Ok (state, ()));
+    accept = (fun ~vm:_ _ state -> Ok state);
+    clear_exceptions = (fun ~vm:_ state -> Ok state);
+    exception_raised = (fun ~vm:_ _ state -> Ok (state, ()));
     stop = begin fun ~vm:_ ?status state ->
       Ok (state, Option.value status ~default:"0")
     end;

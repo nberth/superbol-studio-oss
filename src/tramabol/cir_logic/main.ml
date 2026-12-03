@@ -167,6 +167,21 @@ let run_unstring ~vm { split_source; split_pointer; split_delimiters;
                     split_targets = List.rev rev_targets;
                     split_tallying } state
 
+let run_accept ~vm { accept_target; accept_source } state =
+  let* state, accept_target = eval_data_ref ~vm state accept_target in
+  let* state, accept_source =
+    match accept_source with
+    | Accept_environment name ->
+        let+ state, name = eval_data_ref ~vm state name in
+        state, Accept_environment name
+    | Accept_standard_input | Accept_date | Accept_date_yyyymmdd
+    | Accept_day | Accept_day_yyyyddd | Accept_day_of_week | Accept_time
+    | Accept_user_name | Accept_exception_status | Accept_environment_value
+    | Accept_argument_value | Accept_command_line as source ->
+        Ok (state, source)
+  in
+  vm.accept ~vm { accept_target; accept_source } state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -194,6 +209,8 @@ let run_straight_statement ~vm state stmt =
       run_string ~vm concatenation state
   | IR_unstring splitting ->
       run_unstring ~vm splitting state
+  | IR_accept acceptance ->
+      run_accept ~vm acceptance state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })
@@ -239,23 +256,14 @@ let leave_activation ~vm { stack; state } =
       ok @@
       Branches.single vm.mode @@ Running { stack; state }
 
-let run_overflow_checked ~vm ~run ~on_overflow ~not_on_overflow stack state =
-  let* state = vm.clear_overflow ~vm state in
+let run_checked ~vm ~condition ~run ~on_exception ~not_on_exception stack
+    state =
+  let* state = vm.clear_exceptions ~vm state in
   let* state = run state in
-  let* state, c = vm.overflow ~vm state in
+  let* state, c = vm.exception_raised ~vm condition state in
   let+ decisions = vm.decide ~vm c state in
   Branches.map decisions ~f:begin fun (state, c) ->
-    let label = if c then on_overflow else not_on_overflow in
-    Running { stack = jump stack label; state }
-  end
-
-let run_checked ~vm ~run ~on_size_error ~not_on_size_error stack state =
-  let* state = vm.clear_size_error ~vm state in
-  let* state = run ~checked:true state in
-  let* state, c = vm.size_error ~vm state in
-  let+ decisions = vm.decide ~vm c state in
-  Branches.map decisions ~f:begin fun (state, c) ->
-    let label = if c then on_size_error else not_on_size_error in
+    let label = if c then on_exception else not_on_exception in
     Running { stack = jump stack label; state }
   end
 
@@ -301,21 +309,30 @@ let run_terminator ~options ~vm ({ stack; state } as config) term =
         Running { stack = jump stack label; state }
       end
   | IR_checked_arithmetic { arithmetic; on_size_error; not_on_size_error } ->
-      run_checked ~vm ~on_size_error ~not_on_size_error stack state
-        ~run:(run_arithmetic ~vm arithmetic)
+      run_checked ~vm ~condition:Size_error_condition stack state
+        ~on_exception:on_size_error ~not_on_exception:not_on_size_error
+        ~run:(run_arithmetic ~vm ~checked:true arithmetic)
   | IR_checked_compute { computation; on_size_error; not_on_size_error } ->
-      run_checked ~vm ~on_size_error ~not_on_size_error stack state
-        ~run:(run_compute ~vm computation)
+      run_checked ~vm ~condition:Size_error_condition stack state
+        ~on_exception:on_size_error ~not_on_exception:not_on_size_error
+        ~run:(run_compute ~vm ~checked:true computation)
   | IR_checked_divide_remainder { division; on_size_error;
                                   not_on_size_error } ->
-      run_checked ~vm ~on_size_error ~not_on_size_error stack state
-        ~run:(run_division ~vm division)
+      run_checked ~vm ~condition:Size_error_condition stack state
+        ~on_exception:on_size_error ~not_on_exception:not_on_size_error
+        ~run:(run_division ~vm ~checked:true division)
   | IR_checked_string { concatenation; on_overflow; not_on_overflow } ->
-      run_overflow_checked ~vm ~on_overflow ~not_on_overflow stack state
+      run_checked ~vm ~condition:Overflow_condition stack state
+        ~on_exception:on_overflow ~not_on_exception:not_on_overflow
         ~run:(run_string ~vm concatenation)
   | IR_checked_unstring { splitting; on_overflow; not_on_overflow } ->
-      run_overflow_checked ~vm ~on_overflow ~not_on_overflow stack state
+      run_checked ~vm ~condition:Overflow_condition stack state
+        ~on_exception:on_overflow ~not_on_exception:not_on_overflow
         ~run:(run_unstring ~vm splitting)
+  | IR_checked_accept { acceptance; on_exception; not_on_exception } ->
+      run_checked ~vm ~condition:Accept_condition stack state
+        ~on_exception ~not_on_exception
+        ~run:(run_accept ~vm acceptance)
   | IR_goback ->
       leave_activation ~vm config
   | IR_exit_program { fallthrough } ->
