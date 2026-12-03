@@ -49,6 +49,10 @@ let manager ~options : manager =
     display_fields = Termio.display_fields;
     move = Update.move;
     inspect = Update.inspect;
+    string_concat = Update.string_concat;
+    unstring = Update.unstring;
+    clear_overflow = Update.clear_overflow;
+    overflow = Update.overflow;
 
     arithmetic = Update.arithmetic ~options;
     compute = Update.compute ~options;

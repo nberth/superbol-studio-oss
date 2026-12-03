@@ -237,6 +237,10 @@ type 'f straight_statement =
         inspected: 'f data_reference;
         inspection: 'f field_reference inspection;
       }
+  | IR_string of
+      'f data_reference concatenation
+  | IR_unstring of
+      'f data_reference splitting
 
 and 'f arithmetic_operation =
   {
@@ -314,6 +318,43 @@ and inspect_scope =
   | Inspect_leading
   | Inspect_first
 
+(** STRING statements, with operands of type ['a]. *)
+and 'a concatenation =
+  {
+    concat_target: 'a;
+    concat_pointer: 'a option;
+    concat_parts: 'a concat_part list;
+  }
+
+and 'a concat_part =
+  {
+    part_delimiter: 'a option;                     (* [None] for SIZE *)
+    part_sources: 'a list;
+  }
+
+(** UNSTRING statements, with operands of type ['a]. *)
+and 'a splitting =
+  {
+    split_source: 'a;
+    split_pointer: 'a option;
+    split_delimiters: 'a split_delimiter list;
+    split_targets: 'a split_target list;
+    split_tallying: 'a option;
+  }
+
+and 'a split_delimiter =
+  {
+    delimiter: 'a;
+    delimiter_all: bool;
+  }
+
+and 'a split_target =
+  {
+    split_into: 'a;
+    split_delimiter_in: 'a option;
+    split_count: 'a option;
+  }
+
 [@@deriving show { with_path = false }]
 
 (** Control-flow graph of basic blocks, where every block is designated by its
@@ -388,6 +429,18 @@ and 'f terminator =
         division: 'f remainder_division;
         on_size_error: label;
         not_on_size_error: label;
+      }
+  | IR_checked_string of
+      {
+        concatenation: 'f data_reference concatenation;
+        on_overflow: label;
+        not_on_overflow: label;
+      }
+  | IR_checked_unstring of
+      {
+        splitting: 'f data_reference splitting;
+        on_overflow: label;
+        not_on_overflow: label;
       }
   | IR_stop of
       {

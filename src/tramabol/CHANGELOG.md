@@ -4,6 +4,7 @@ This file lists changes that are specific to TramaBOL.
 
 ## [_] Initial release
 
+- Support for `STRING` and `UNSTRING` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `INSPECT` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Support for `INITIALIZE` statements [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Option `--iso-remainder`, for leaving `REMAINDER` targets unchanged on size errors of quotients, as ISO requires [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
