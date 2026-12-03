@@ -83,6 +83,9 @@ let register_printers () =
         Pretty.print ppf "identifier@ %a" Cobol_procedure.Printer.pp_base_ident i
     | Condition _ ->
         Pretty.print ppf "condition"
+    | Default_initialization c ->
+        Pretty.print ppf "default@ initialization@ of@ %a@ items"
+          Cobol_ptree.pp_init_data_category c
     | Dynamic_table ->
         Pretty.print ppf "dynamic-capacity@ table"
     | Dynamic_span ->

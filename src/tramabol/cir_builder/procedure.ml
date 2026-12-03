@@ -849,8 +849,8 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
           Cobol_common.Visitor.skip @@
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
       | Add _ | Compute _ | Display _ | Divide _ | Evaluate _ | Exit _
-      | GoBack _ | GoTo _ | If _ | Move _ | Multiply _ | PerformInline _
-      | PerformTarget _ | Stop _ | Subtract _ ->
+      | GoBack _ | GoTo _ | If _ | Initialize _ | Move _ | Multiply _
+      | PerformInline _ | PerformTarget _ | Stop _ | Subtract _ ->
           Cobol_common.Visitor.do_children acc
       | _ ->                                         (* explicitly unsupported *)
           Cobol_common.Visitor.skip @@
@@ -867,6 +867,14 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
     method! fold_display' s acc =
       Cobol_common.Visitor.skip @@
       append_statement (translate_display_statement env s) acc
+
+    method! fold_initialize' s acc =
+      Cobol_common.Visitor.skip @@
+      match Initialize.translate env s with
+      | Ok moves ->
+          List.fold_left (fun acc m -> append_statement (Ok m) acc) acc moves
+      | Error _ as e ->
+          append_statement e acc
 
     method! fold_move' s acc =
       Cobol_common.Visitor.skip @@
