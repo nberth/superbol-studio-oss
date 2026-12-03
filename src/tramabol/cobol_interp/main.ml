@@ -29,6 +29,8 @@ let default_options =
   {
     integer_literals = `binary_when_small_enough;
     fatal_division_by_zero = false;
+    fatal_size_error = false;
+    iso_remainder = false;
     run_options = Cir_logic.Main.default_run_options;
   }
 

@@ -86,6 +86,8 @@ let register_printers () =
                           [%d..%d]" index_given index_min index_max
     | Division_by_zero ->
         Pretty.print ppf "Division@ by@ zero"
+    | Size_error ->
+        Pretty.print ppf "Size@ error"
     | _ ->
         raise Exit
   end

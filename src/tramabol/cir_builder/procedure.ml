@@ -513,19 +513,33 @@ let translate_rounded_target env ~loc ~unsupported
   in
   { target; rounded }
 
+let translate_rounded_targets env ~loc ~unsupported targets =
+  map_nel (NEL.of_list targets)
+    ~f:(translate_rounded_target env ~loc ~unsupported)
+
 let translate_arithmetic env ~operator ~statement stmt =
   let loc = ~@stmt in
   let unsupported = Unsupported { stuff = Statement (statement ~&stmt); loc } in
   match ~&stmt.basic_arith_operands with
   | ArithSimple { operands = [operand]; targets } ->
       let+ operand = Expr.resolve_scalar env (operand &@ loc)
-      and+ targets =
-        map_nel (NEL.of_list targets)
-          ~f:(translate_rounded_target env ~loc ~unsupported)
-      in
+      and+ targets = translate_rounded_targets env ~loc ~unsupported targets in
       { operator; operand; targets }
   | _ ->
       error unsupported
+
+(** Computation of [left operator right], stored into [giving]. *)
+let translate_giving env ~loc ~unsupported left operator right giving =
+  let+ left = Expr.resolve_scalar env (left &@ loc)
+  and+ right = Expr.resolve_scalar env (right &@ loc)
+  and+ compute_targets =
+    translate_rounded_targets env ~loc ~unsupported giving
+  in
+  let compute_expr =
+    Arith_binop { left = Arith_operand left; operator;
+                  right = Arith_operand right; loc }
+  in
+  { compute_expr; compute_targets }
 
 (** Appends [unchecked] when there is no size error handler, and otherwise
     closes the current block with the [checked] terminator. *)
@@ -554,17 +568,38 @@ let translate_size_error_handlers visitor ~loc ~unchecked ~checked
       translate_handler not_on_size_error dual_handler_neg |>
       open_at join
 
-let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
-    stmt acc =
-  let loc = ~@stmt in
-  let arithmetic = translate_arithmetic env ~operator ~statement stmt in
-  translate_size_error_handlers visitor ~loc ~&stmt.basic_arith_on_size_error
+let translate_arithmetic_operation visitor ~loc handlers arithmetic acc =
+  translate_size_error_handlers visitor ~loc handlers acc
     ~unchecked:(let+ a = arithmetic in IR_arithmetic a &@ loc)
     ~checked:begin fun ~on_size_error ~not_on_size_error ->
       let+ arithmetic in
       IR_checked_arithmetic { arithmetic; on_size_error;
                               not_on_size_error } &@ loc
-    end acc
+    end
+
+let translate_computation visitor ~loc handlers computation acc =
+  translate_size_error_handlers visitor ~loc handlers acc
+    ~unchecked:(let+ c = computation in IR_compute c &@ loc)
+    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+      let+ computation in
+      IR_checked_compute { computation; on_size_error;
+                           not_on_size_error } &@ loc
+    end
+
+let translate_division visitor ~loc handlers division acc =
+  translate_size_error_handlers visitor ~loc handlers acc
+    ~unchecked:(let+ d = division in IR_divide_remainder d &@ loc)
+    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+      let+ division in
+      IR_checked_divide_remainder { division; on_size_error;
+                                    not_on_size_error } &@ loc
+    end
+
+let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
+    stmt acc =
+  translate_arithmetic_operation visitor ~loc:~@stmt
+    ~&stmt.basic_arith_on_size_error
+    (translate_arithmetic env ~operator ~statement stmt) acc
 
 let translate_compute_statement { env; _ } visitor stmt acc =
   let loc = ~@stmt in
@@ -573,18 +608,65 @@ let translate_compute_statement { env; _ } visitor stmt acc =
     let+ compute_expr =
       Expr.resolve_arithmetic_expression env ~&stmt.compute_expr
     and+ compute_targets =
-      map_nel (NEL.of_list ~&stmt.compute_targets)
-        ~f:(translate_rounded_target env ~loc ~unsupported)
+      translate_rounded_targets env ~loc ~unsupported ~&stmt.compute_targets
     in
     { compute_expr; compute_targets }
   in
-  translate_size_error_handlers visitor ~loc ~&stmt.compute_on_size_error
-    ~unchecked:(let+ c = computation in IR_compute c &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
-      let+ computation in
-      IR_checked_compute { computation; on_size_error;
-                           not_on_size_error } &@ loc
-    end acc
+  translate_computation visitor ~loc ~&stmt.compute_on_size_error
+    computation acc
+
+let translate_multiply_statement { env; _ } visitor stmt acc =
+  let loc = ~@stmt in
+  let unsupported = Unsupported { stuff = Statement (Multiply ~&stmt); loc } in
+  let handlers = ~&stmt.multiply_on_size_error in
+  match ~&stmt.multiply_operands with
+  | MultiplyBy { multiplier; multiplicand } ->
+      let arithmetic =
+        let+ operand = Expr.resolve_scalar env (multiplier &@ loc)
+        and+ targets =
+          translate_rounded_targets env ~loc ~unsupported multiplicand
+        in
+        { operator = Multiply; operand; targets }
+      in
+      translate_arithmetic_operation visitor ~loc handlers arithmetic acc
+  | MultiplyGiving { multiplier; multiplicand; targets } ->
+      let computation =
+        translate_giving env ~loc ~unsupported
+          multiplier Product multiplicand targets
+      in
+      translate_computation visitor ~loc handlers computation acc
+
+let translate_divide_statement { env; _ } visitor stmt acc =
+  let loc = ~@stmt in
+  let unsupported = Unsupported { stuff = Statement (Divide ~&stmt); loc } in
+  let handlers = ~&stmt.divide_on_size_error in
+  match ~&stmt.divide_operands with
+  | DivideInto { divisor; dividends } ->
+      let arithmetic =
+        let+ operand = Expr.resolve_scalar env (divisor &@ loc)
+        and+ targets =
+          translate_rounded_targets env ~loc ~unsupported dividends
+        in
+        { operator = Divide; operand; targets }
+      in
+      translate_arithmetic_operation visitor ~loc handlers arithmetic acc
+  | DivideGiving { divisor; dividend; giving; remainder = None; _ } ->
+      let computation =
+        translate_giving env ~loc ~unsupported dividend Quotient divisor giving
+      in
+      translate_computation visitor ~loc handlers computation acc
+  | DivideGiving { divisor; dividend; giving = [quotient];
+                   remainder = Some remainder; _ } ->
+      let division =
+        let+ dividend = Expr.resolve_scalar env (dividend &@ loc)
+        and+ divisor = Expr.resolve_scalar env (divisor &@ loc)
+        and+ quotient = translate_rounded_target env ~loc ~unsupported quotient
+        and+ remainder = Expr.resolve_ident env (remainder &@ loc) in
+        { dividend; divisor; quotient; remainder }
+      in
+      translate_division visitor ~loc handlers division acc
+  | DivideGiving { remainder = Some _; _ } ->
+      add_error unsupported acc
 
 let translate_stop_statement env stmt =
   match ~&stmt with
@@ -614,9 +696,9 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       | NextSentence ->
           Cobol_common.Visitor.skip @@
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
-      | Add _ | Compute _ | Display _ | Evaluate _ | Exit _ | GoBack _
-      | GoTo _ | If _ | Move _ | PerformInline _ | PerformTarget _ | Stop _
-      | Subtract _ ->
+      | Add _ | Compute _ | Display _ | Divide _ | Evaluate _ | Exit _
+      | GoBack _ | GoTo _ | If _ | Move _ | Multiply _ | PerformInline _
+      | PerformTarget _ | Stop _ | Subtract _ ->
           Cobol_common.Visitor.do_children acc
       | _ ->                                         (* explicitly unsupported *)
           Cobol_common.Visitor.skip @@
@@ -646,6 +728,14 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
     method! fold_compute' s acc =
       Cobol_common.Visitor.skip @@
       translate_compute_statement ctx visitor s acc
+
+    method! fold_multiply' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_multiply_statement ctx visitor s acc
+
+    method! fold_divide' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_divide_statement ctx visitor s acc
 
     method! fold_subtract' s acc =
       Cobol_common.Visitor.skip @@

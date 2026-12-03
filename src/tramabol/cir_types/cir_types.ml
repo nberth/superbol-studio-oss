@@ -154,10 +154,10 @@ type 'f arithmetic_expression =
       }
 
 and arithmetic_binop =
-  | Plus
-  | Minus
-  | Times
-  | Divide
+  | Sum
+  | Difference
+  | Product
+  | Quotient
   | Power
 
 [@@deriving show { with_path = false }]
@@ -230,6 +230,8 @@ type 'f straight_statement =
       'f arithmetic_operation
   | IR_compute of                          (* truncates targets on size error *)
       'f computation
+  | IR_divide_remainder of                 (* truncates targets on size error *)
+      'f remainder_division
 
 and 'f arithmetic_operation =
   {
@@ -241,6 +243,8 @@ and 'f arithmetic_operation =
 and arithmetic_operator =
   | Add
   | Subtract
+  | Multiply
+  | Divide
 
 and 'f arithmetic_target =
   {
@@ -252,6 +256,14 @@ and 'f computation =
   {
     compute_expr: 'f arithmetic_expression;
     compute_targets: 'f arithmetic_target NEL.t;
+  }
+
+and 'f remainder_division =
+  {
+    dividend: 'f field_reference;
+    divisor: 'f field_reference;
+    quotient: 'f arithmetic_target;
+    remainder: 'f field_reference;       (* accessed once quotient is stored *)
   }
 
 [@@deriving show { with_path = false }]
@@ -320,6 +332,12 @@ and 'f terminator =
   | IR_checked_compute of           (* leaves targets unchanged on size error *)
       {
         computation: 'f computation;
+        on_size_error: label;
+        not_on_size_error: label;
+      }
+  | IR_checked_divide_remainder of  (* leaves targets unchanged on size error *)
+      {
+        division: 'f remainder_division;
         on_size_error: label;
         not_on_size_error: label;
       }

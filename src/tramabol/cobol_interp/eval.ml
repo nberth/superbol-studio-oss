@@ -36,10 +36,10 @@ let with_decimal f =
     ~finally:(fun () -> cob_decimal_clear d; CobDecimal.free d)
 
 let decimal_operation = function
-  | Plus -> cob_decimal_add
-  | Minus -> cob_decimal_sub
-  | Times -> cob_decimal_mul
-  | Divide -> cob_decimal_div
+  | Sum -> cob_decimal_add
+  | Difference -> cob_decimal_sub
+  | Product -> cob_decimal_mul
+  | Quotient -> cob_decimal_div
   | Power -> cob_decimal_pow
 
 let is_zero d =
@@ -63,7 +63,7 @@ let rec arithmetic ~options ~guarded ~vm d e =
       let* () = arithmetic ~options ~guarded ~vm d left in
       with_decimal begin fun d' ->
         let* () = arithmetic ~options ~guarded ~vm d' right in
-        if operator = Divide && options.fatal_division_by_zero &&
+        if operator = Quotient && options.fatal_division_by_zero &&
            not guarded && is_zero d'
         then Status.runtime_error ~loc Division_by_zero
         else Ok (decimal_operation operator d d')

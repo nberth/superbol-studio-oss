@@ -36,12 +36,14 @@ let parse_n_typeck { preproc_options; parser_options; platform; _ } filename =
     Cobol_common.Diagnostics.show_diags ~platform ~exit_on_error:true
   end
 
-let run ~max_steps ~fatal_division_by_zero
+let run ~max_steps ~fatal_division_by_zero ~fatal_size_error ~iso_remainder
     (typeck_outputs: Cobol_typeck.Outputs.t) =
   let options =
     Cobol_interp.Main.{
       default_options with
       fatal_division_by_zero;
+      fatal_size_error;
+      iso_remainder;
       run_options = { default_options.run_options with max_steps } }
   in
   match Cobol_interp.Main.run_group ~options typeck_outputs.group with
@@ -69,7 +71,9 @@ let main ?style_renderer ?utf_8 () =
   and common, common_args = Superbol_free_lib.Common_args.get ()
   and show_only = ref false
   and max_steps = ref None
-  and fatal_division_by_zero = ref false in
+  and fatal_division_by_zero = ref false
+  and fatal_size_error = ref false
+  and iso_remainder = ref false in
   let args =
     common_args @ [
       [],
@@ -86,6 +90,16 @@ let main ?style_renderer ?utf_8 () =
       ["fatal-division-by-zero"], Arg.Set fatal_division_by_zero,
       EZCMD.info "Abort execution on any division by zero that is not \
                   guarded by an ON SIZE ERROR phrase";
+
+      ["fatal-size-error"], Arg.Set fatal_size_error,
+      EZCMD.info "Abort execution on any size error in arithmetic statements \
+                  that are not guarded by an ON SIZE ERROR phrase";
+
+      ["iso-remainder"], Arg.Set iso_remainder,
+      EZCMD.info "Leave REMAINDER targets unchanged when the quotient of a \
+                  DIVIDE statement has a size error that is handled by an \
+                  ON SIZE ERROR phrase, as ISO requires (GnuCOBOL stores \
+                  them anyway)";
     ]
   in
   EZCMD.main ~version:Version.version @@
@@ -96,4 +110,5 @@ let main ?style_renderer ?utf_8 () =
     then show parser_outputs
     else run parser_outputs ~max_steps:!max_steps
         ~fatal_division_by_zero:!fatal_division_by_zero
+        ~fatal_size_error:!fatal_size_error ~iso_remainder:!iso_remainder
   end

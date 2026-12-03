@@ -160,6 +160,11 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
     compute:             (* evaluates once, and stores into (target, rounded) *)
       vm: 'vm -> 'f arithmetic_expression -> targets: ('f * bool) NEL.t ->
       checked: bool -> 's -> 's evaluation_result;
+    divide_quotient:          (* also computes the remainder, for [remainder] *)
+      vm: 'vm -> dividend: 'f -> divisor: 'f -> quotient: 'f -> rounded: bool ->
+      checked: bool -> 's -> 's evaluation_result;
+    remainder:              (* stores the remainder of the last division *)
+      vm: 'vm -> 'f -> checked: bool -> 's -> 's evaluation_result;
     clear_size_error:
       vm: 'vm -> 's -> 's evaluation_result;
     size_error:
