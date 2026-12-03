@@ -184,6 +184,7 @@ and size_exception =
     that can raise exceptions count. *)
 and exception_condition =
   | Size_condition of size_condition                               (* EC-SIZE *)
+  | Overflow_condition                                    (* EC-OVERFLOW, any *)
 
 (** Queries on the exceptions of the EC-SIZE class. *)
 and size_condition =
@@ -271,6 +272,10 @@ type 'f straight_statement =
         inspected: 'f data_reference;
         inspection: 'f field_reference inspection;
       }
+  | IR_string of
+      'f data_reference concatenation
+  | IR_unstring of
+      'f data_reference splitting
 
 (** On a size error, the operation keeps its targets unchanged if
     [keep_on_size_error] holds.  Otherwise, it truncates the results. *)
@@ -352,6 +357,43 @@ and inspect_scope =
   | Inspect_all
   | Inspect_leading
   | Inspect_first
+
+(** STRING statements, with operands of type ['a]. *)
+and 'a concatenation =
+  {
+    concat_target: 'a;
+    concat_pointer: 'a option;
+    concat_parts: 'a concat_part list;
+  }
+
+and 'a concat_part =
+  {
+    part_delimiter: 'a option;                     (* [None] for SIZE *)
+    part_sources: 'a list;
+  }
+
+(** UNSTRING statements, with operands of type ['a]. *)
+and 'a splitting =
+  {
+    split_source: 'a;
+    split_pointer: 'a option;
+    split_delimiters: 'a split_delimiter list;
+    split_targets: 'a split_target list;
+    split_tallying: 'a option;
+  }
+
+and 'a split_delimiter =
+  {
+    delimiter: 'a;
+    delimiter_all: bool;
+  }
+
+and 'a split_target =
+  {
+    split_into: 'a;
+    split_delimiter_in: 'a option;
+    split_count: 'a option;
+  }
 
 [@@deriving show { with_path = false }]
 

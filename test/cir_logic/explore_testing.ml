@@ -152,6 +152,8 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
         ~remainder:_ ~keep_on_size_error:_ state -> Ok state
     end;
     inspect = (fun ~vm:_ _ _ state -> Ok state);
+    string_concat = (fun ~vm:_ _ state -> Ok state);
+    unstring = (fun ~vm:_ _ state -> Ok state);
     stop = begin fun ~vm:_ ?status state ->
       Ok (state, Option.value status ~default:"0")
     end;

@@ -163,6 +163,10 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       's evaluation_result;
     inspect:
       vm: 'vm -> 'f -> 'f inspection -> 's -> 's evaluation_result;
+    string_concat:
+      vm: 'vm -> 'f concatenation -> 's -> 's evaluation_result;
+    unstring:
+      vm: 'vm -> 'f splitting -> 's -> 's evaluation_result;
   }
   constraint 'vm = ('f, 'bool, 'r, 'm, 's, 'k) manager
 
