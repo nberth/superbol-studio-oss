@@ -151,6 +151,7 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
     divide_remainder = begin fun ~vm:_ ~dividend:_ ~divisor:_ ~quotient:_
         ~remainder:_ ~keep_on_size_error:_ state -> Ok state
     end;
+    inspect = (fun ~vm:_ _ _ state -> Ok state);
     stop = begin fun ~vm:_ ?status state ->
       Ok (state, Option.value status ~default:"0")
     end;

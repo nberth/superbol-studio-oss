@@ -161,6 +161,8 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       vm: 'vm -> dividend: 'f -> divisor: 'f -> quotient: 'f arithmetic_target ->
       remainder: 'f field_reference -> keep_on_size_error: bool -> 's ->
       's evaluation_result;
+    inspect:
+      vm: 'vm -> 'f -> 'f inspection -> 's -> 's evaluation_result;
   }
   constraint 'vm = ('f, 'bool, 'r, 'm, 's, 'k) manager
 
