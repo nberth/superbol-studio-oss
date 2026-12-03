@@ -84,6 +84,7 @@ type options =
     integer_literals: [`numeric_display | `binary_when_small_enough];
     fatal_exceptions: Cir_types.cobol_exception -> bool; (* see Cir_builder *)
     iso_remainder: bool;  (* keep REMAINDER targets on size error of quotient *)
+    program_args: string list;      (* command-line arguments of the program *)
     run_options: Cir_logic.Types.run_options;
   }
 

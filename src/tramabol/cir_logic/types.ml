@@ -167,6 +167,8 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
       vm: 'vm -> 'f concatenation -> 's -> 's evaluation_result;
     unstring:
       vm: 'vm -> 'f splitting -> 's -> 's evaluation_result;
+    accept:
+      vm: 'vm -> 'f acceptance -> 's -> 's evaluation_result;
   }
   constraint 'vm = ('f, 'bool, 'r, 'm, 's, 'k) manager
 

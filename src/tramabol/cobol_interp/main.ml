@@ -30,6 +30,7 @@ let default_options =
     integer_literals = `binary_when_small_enough;
     fatal_exceptions = Cir_builder.Types.default_fatal_exceptions;
     iso_remainder = false;
+    program_args = [];
     run_options = Cir_logic.Main.default_run_options;
   }
 
@@ -49,12 +50,12 @@ let exec_unit ~options ~builder unit =
           Field.as_int status
 
 let run_unit ?(options = default_options) unit =
-  Runtime.run ~f:begin fun () ->
+  Runtime.run ~args:options.program_args ~f:begin fun () ->
     exec_unit ~options ~builder:(Values.builder ~options) unit
   end
 
 let run_group ?(options = default_options) group =
-  Runtime.run ~f:begin fun () ->
+  Runtime.run ~args:options.program_args ~f:begin fun () ->
     let builder = Values.builder ~options in
     match Cobol_unit.Group.cardinal group with
     | 1 ->
@@ -66,12 +67,12 @@ let run_group ?(options = default_options) group =
   end
 
 let print_unit ?(options = default_options) ppf unit =
-  Runtime.run ~f:begin fun () ->
+  Runtime.run ~args:options.program_args ~f:begin fun () ->
     Printer.pp_unit ~builder:(Values.builder ~options) ppf unit
   end
 
 let print_group ?(options = default_options) ppf group =
-  Runtime.run ~f:begin fun () ->
+  Runtime.run ~args:options.program_args ~f:begin fun () ->
     let builder = Values.builder ~options in
     Cobol_unit.Group.fold begin fun unit acc ->
       Status.union acc @@ Printer.pp_unit ~builder ppf unit

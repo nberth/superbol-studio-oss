@@ -185,6 +185,7 @@ and size_exception =
 and exception_condition =
   | Size_condition of size_condition                               (* EC-SIZE *)
   | Overflow_condition                                    (* EC-OVERFLOW, any *)
+  | Accept_condition                      (* EC-SCREEN, any, or EC-IMP-ACCEPT *)
 
 (** Queries on the exceptions of the EC-SIZE class. *)
 and size_condition =
@@ -276,6 +277,8 @@ type 'f straight_statement =
       'f data_reference concatenation
   | IR_unstring of
       'f data_reference splitting
+  | IR_accept of
+      'f data_reference acceptance
 
 (** On a size error, the operation keeps its targets unchanged if
     [keep_on_size_error] holds.  Otherwise, it truncates the results. *)
@@ -394,6 +397,28 @@ and 'a split_target =
     split_delimiter_in: 'a option;
     split_count: 'a option;
   }
+
+(** ACCEPT statements, with operands of type ['a]. *)
+and 'a acceptance =
+  {
+    accept_target: 'a;
+    accept_source: 'a accept_source;
+  }
+
+and 'a accept_source =
+  | Accept_standard_input
+  | Accept_date
+  | Accept_date_yyyymmdd
+  | Accept_day
+  | Accept_day_yyyyddd
+  | Accept_day_of_week
+  | Accept_time
+  | Accept_user_name
+  | Accept_exception_status
+  | Accept_environment of 'a                 (* value of the given variable *)
+  | Accept_environment_value
+  | Accept_argument_value
+  | Accept_command_line
 
 [@@deriving show { with_path = false }]
 

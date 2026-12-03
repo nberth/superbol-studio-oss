@@ -1,20 +1,20 @@
   $ tramabol statement.cob
-  statement.cob:6.11-6.19:
+  statement.cob:6.11-6.23:
      3          working-storage section.
      4          77 I             PIC 9     VALUE 1.
      5          procedure division.
-     6 >            accept I
-  ----              ^^^^^^^^
+     6 >            cancel "sub"
+  ----              ^^^^^^^^^^^^
      7              display I.
   Error: unsupported statement
   [1]
   $ tramabol nested.cob
-  nested.cob:9.15-9.23:
+  nested.cob:9.15-9.27:
      6              if I = 1 then
      7                perform
      8                  display "KO"
-     9 >                accept I
-  ----                  ^^^^^^^^
+     9 >                cancel "sub"
+  ----                  ^^^^^^^^^^^^
     10                end-perform
     11              end-if.
   Error: unsupported statement
