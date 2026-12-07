@@ -206,7 +206,94 @@
       local_storage = { storage_records = []; storage_fields = [] } };
     module_proc =
     { proc_blocks =
-      [|{ block_stmts =
+      [|{ block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 1; if_false = 2}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 1; if_false = 3}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 4; if_false = 5}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 1/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 2/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 7/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 4; if_false = 6}
+          };
+        { block_stmts =
           [|(IR_display
                { data_refs =
                  [|{ data_field =
@@ -237,8 +324,96 @@
                              })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 7; if_false = 8}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 7; if_false = 9}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 10; if_false = 11}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 3/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 1/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 7/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 10; if_false = 12}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -268,8 +443,96 @@
                              })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 13; if_false = 14}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 13; if_false = 15}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 16; if_false = 17}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 4/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 3/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 7/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 16; if_false = 18}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -299,8 +562,96 @@
                              })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 19; if_false = 20}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 19; if_false = 21}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 22; if_false = 23}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 6/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 1/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 7/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 22; if_false = 24}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -330,8 +681,147 @@
                              })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 25; if_false = 26}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 25; if_false = 27}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref =
+                Field_in_memory {field = (Fixed_field " ");
+                  field_info =
+                  { field_definition = {
+                      qualname: ONE
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category:
+                           NUMERIC(digits = 1, scale = 0, signed = false)
+                        }
+                        value: 1
+                      }
+                    }; field_initial_value = (Some 1/int32) }};
+                field_ref_loc = <opaque> };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 28; if_false = 29}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref =
+                 Field_in_memory {field = (Fixed_field " ");
+                   field_info =
+                   { field_definition = {
+                       qualname: ONE
+                       offset: 0
+                       size: 8
+                       size-max: 8
+                       layout: {
+                         elementary
+                         usage: {
+                           display
+                           category:
+                            NUMERIC(digits = 1, scale = 0, signed = false)
+                         }
+                         value: 1
+                       }
+                     }; field_initial_value = (Some 1/int32) }};
+                 field_ref_loc = <opaque> };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 6/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref =
+                     Field_in_memory {field = (Fixed_field " ");
+                       field_info =
+                       { field_definition = {
+                           qualname: ONE
+                           offset: 0
+                           size: 8
+                           size-max: 8
+                           layout: {
+                             elementary
+                             usage: {
+                               display
+                               category:
+                                NUMERIC(digits = 1, scale = 0, signed = false)
+                             }
+                             value: 1
+                           }
+                         }; field_initial_value = (Some 1/int32) }};
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 7/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 28; if_false = 30}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -409,8 +899,46 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 31; if_false = 32}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 31; if_false = 33}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -437,8 +965,46 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 34; if_false = 35}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 34; if_false = 36}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -465,8 +1031,46 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 37; if_false = 38}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                 };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 37; if_false = 39}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -493,8 +1097,97 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref =
+                Field_in_memory {field = (Fixed_field " ");
+                  field_info =
+                  { field_definition = {
+                      qualname: ONE
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category:
+                           NUMERIC(digits = 1, scale = 0, signed = false)
+                        }
+                        value: 1
+                      }
+                    }; field_initial_value = (Some 1/int32) }};
+                field_ref_loc = <opaque> };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 40; if_false = 41}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref =
+                 Field_in_memory {field = (Fixed_field " ");
+                   field_info =
+                   { field_definition = {
+                       qualname: ONE
+                       offset: 0
+                       size: 8
+                       size-max: 8
+                       layout: {
+                         elementary
+                         usage: {
+                           display
+                           category:
+                            NUMERIC(digits = 1, scale = 0, signed = false)
+                         }
+                         value: 1
+                       }
+                     }; field_initial_value = (Some 1/int32) }};
+                 field_ref_loc = <opaque> };
+               size = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref =
+                Field_in_memory {field = (Fixed_field " ");
+                  field_info =
+                  { field_definition = {
+                      qualname: ONE
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category:
+                           NUMERIC(digits = 1, scale = 0, signed = false)
+                        }
+                        value: 1
+                      }
+                    }; field_initial_value = (Some 1/int32) }};
+                field_ref_loc = <opaque> };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 40; if_false = 42}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "      ");
@@ -539,8 +1232,96 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 43; if_false = 44}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 43; if_false = 45}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 46; if_false = 47}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 1/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 3/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 4/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 46; if_false = 48}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "   ");
@@ -571,8 +1352,96 @@
                              })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 49; if_false = 50}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 49; if_false = 51}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 52; if_false = 53}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 2/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 2/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 4/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 52; if_false = 54}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "   ");
@@ -603,8 +1472,96 @@
                              })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 55; if_false = 56}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 55; if_false = 57}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 58; if_false = 59}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_length_exception {
+               offset =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               length =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_numeric_compare {
+              left =
+              Arith_binop {
+                left =
+                (Arith_operand
+                   { field_ref = (Constant_field 3/int32);
+                     field_ref_loc = <opaque> });
+                operator = Sum;
+                right =
+                (Arith_operand
+                   { field_ref = (Constant_field 1/int32);
+                     field_ref_loc = <opaque> });
+                loc = <opaque>};
+              relation = Greater;
+              right =
+              (Arith_operand
+                 { field_ref = (Constant_field 4/int32);
+                   field_ref_loc = <opaque> })};
+            if_true = 58; if_false = 60}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "   ");
@@ -664,8 +1621,46 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 61; if_false = 62}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 61; if_false = 63}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "   ");
@@ -693,8 +1688,46 @@
                              refmod_length = None })
                      }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 64; if_false = 65}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Refmod_offset_exception {
+               offset =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               size = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 4/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 64; if_false = 66}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {field = (Fixed_field "   ");
@@ -946,4 +1979,17 @@
     41          >>END-IF
     42              stop run.
   Error: Invalid offset in reference modification: got 0, expected in [1..4]
+  [1]
+  $ tramabol variables.cob
+  BC  
+  variables.cob:12.21-12.22:
+     9              move X (I:L) to Y
+    10              display Y
+    11              move 4 to L
+    12 >            move X (I:L) to Y
+  ----                        ^
+    13              display Y
+    14              stop run.
+  Error: Invalid length in reference modification: got 4, expected in
+         [1..3] when given offset is 2
   [1]

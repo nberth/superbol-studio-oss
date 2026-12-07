@@ -172,6 +172,40 @@ let%expect_test "subscript-checks" =
 
     T IN X, "end" (status 0) |}]
 
+let%expect_test "refmod-checks" =
+  Explore_testing.explore {|
+       program-id. prog.
+       data division.
+       working-storage section.
+       77 I             PIC 9.
+       77 X             PIC X(3).
+       procedure division.
+           display X (I:)
+           display "end".
+  |};
+  [%expect {|
+    prog.cob:8.22-8.23:
+       5          77 I             PIC 9.
+       6          77 X             PIC X(3).
+       7          procedure division.
+       8 >            display X (I:)
+    ----                         ^
+       9              display "end".
+      10
+    Error: Bound error: invalid reference modification
+
+    prog.cob:8.22-8.23:
+       5          77 I             PIC 9.
+       6          77 X             PIC X(3).
+       7          procedure division.
+       8 >            display X (I:)
+    ----                         ^
+       9              display "end".
+      10
+    Error: Bound error: invalid reference modification
+
+    X, "end" (status 0) |}]
+
 let%expect_test "zero-divide-checks" =
   Explore_testing.explore {|
        program-id. prog.

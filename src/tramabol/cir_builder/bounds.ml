@@ -11,12 +11,12 @@
 (*                                                                        *)
 (**************************************************************************)
 
-(** Checks of subscripts, inserted before the statements and terminators that
-    use them.
+(** Checks of subscripts and reference modifications, inserted before the
+    statements and terminators that use them.
 
     References that are evaluated after a statement has stored data are not
-    checked here, because their subscripts may depend on that data.  The VM
-    checks them when it accesses them. *)
+    checked here, because their subscripts and reference modifications may
+    depend on that data.  The VM checks them when it accesses them. *)
 
 open Cobol_common.Srcloc.TYPES
 open Cir_types
@@ -42,17 +42,17 @@ let literal ~builder ~loc n =
 (* --- *)
 
 (** Checks for the field reference [f], in reverse order. *)
-let rec field_ref_checks ~builder ~subscripts rev_checks
+let rec field_ref_checks ~builder rev_checks
     (f: _ field_reference) =
-  field_checks ~builder ~subscripts rev_checks f.field_ref
+  field_checks ~builder rev_checks f.field_ref
 
-and field_checks ~builder ~subscripts rev_checks = function
+and field_checks ~builder rev_checks = function
   | Constant_field _ ->
       Ok rev_checks
   | Field_in_memory { field; _ } ->
-      resolved_field_checks ~builder ~subscripts rev_checks field
+      resolved_field_checks ~builder rev_checks field
 
-and resolved_field_checks ~builder ~subscripts rev_checks = function
+and resolved_field_checks ~builder rev_checks = function
   | Fixed_field _ ->
       Ok rev_checks
   | Table_field { cell_first_field; cell_index_field = index;
@@ -60,9 +60,10 @@ and resolved_field_checks ~builder ~subscripts rev_checks = function
       (* Same order as the VM: the index, then the cell, then the cells that
          contain it. *)
       let* rev_checks =
-        field_ref_checks ~builder ~subscripts rev_checks index in
+        field_ref_checks ~builder rev_checks index in
       let* rev_checks =
-        if not subscripts then Ok rev_checks else
+        if not (builder.fatal_exceptions (Bound Subscript_out_of_bounds))
+        then Ok rev_checks else
           let loc = index.field_ref_loc in
           let+ one = literal ~builder ~loc 1
           and+ max_field = literal ~builder ~loc max in
@@ -73,19 +74,81 @@ and resolved_field_checks ~builder ~subscripts rev_checks = function
             check_exception = Subscript_exception { index; max };
             check_loc = loc } :: rev_checks
       in
-      resolved_field_checks ~builder ~subscripts rev_checks cell_first_field
+      resolved_field_checks ~builder rev_checks cell_first_field
 
-let data_ref_checks ~builder ~subscripts rev_checks (d: _ data_reference) =
-  let* rev_checks = field_checks ~builder ~subscripts rev_checks d.data_field in
-  match d.data_refmod with
+(** Size in bytes of a field in memory. *)
+let field_size ~builder (f: _ field) =
+  match f with
+  | Constant_field _ ->
+      None
+  | Field_in_memory { field_info = { field_definition = def; _ }; _ } ->
+      Some (builder.memory_size_in_bytes ~&def.field_size)
+
+(** Checks of a reference modification of a field of [size] bytes.  The
+    offset must be in [1..size + 1].  Then, the length must not go past the
+    end of the field. *)
+let refmod_checks ~builder ~size rev_checks { refmod_left = offset;
+                                               refmod_length } =
+  let* rev_checks = field_ref_checks ~builder rev_checks offset in
+  let* rev_checks =
+    let loc = offset.field_ref_loc in
+    let+ one = literal ~builder ~loc 1
+    and+ max_offset = literal ~builder ~loc (size + 1) in
+    { check_conditions =
+        [Cond_compare { left = offset; relation = Less; right = one };
+         Cond_compare { left = offset; relation = Greater;
+                        right = max_offset }];
+      check_exception = Refmod_offset_exception { offset; size };
+      check_loc = loc } :: rev_checks
+  in
+  match refmod_length with
   | None ->
       Ok rev_checks
-  | Some { refmod_left; refmod_length } ->
-      let* rev_checks =
-        field_ref_checks ~builder ~subscripts rev_checks refmod_left in
+  | Some length ->
+      let* rev_checks = field_ref_checks ~builder rev_checks length in
+      let loc = length.field_ref_loc in
+      let+ one = literal ~builder ~loc 1
+      and+ max_end = literal ~builder ~loc (size + 1) in
+      let end_ = Arith_binop { left = Arith_operand offset; operator = Sum;
+                               right = Arith_operand length; loc } in
+      { check_conditions =
+          [Cond_compare { left = length; relation = Less; right = one };
+           Cond_numeric_compare { left = end_; relation = Greater;
+                                  right = Arith_operand max_end }];
+        check_exception = Refmod_length_exception { offset; length; size };
+        check_loc = loc } :: rev_checks
+
+(** Tells whether [r] is the constant [1].  Relies on {!Literal} sharing
+    constant fields. *)
+let is_one ~builder (r: _ field_reference) =
+  match r.field_ref with
+  | Constant_field f ->
+      begin match
+        Literal.immediate ~builder
+          (Cobol_data.Types.Integer_value Z.one &@ r.field_ref_loc)
+      with
+      | Ok one -> f == one
+      | Error _ -> false
+      end
+  | Field_in_memory _ ->
+      false
+
+let data_ref_checks ~builder rev_checks (d: _ data_reference) =
+  let* rev_checks = field_checks ~builder rev_checks d.data_field in
+  match d.data_refmod, field_size ~builder d.data_field with
+  | None, _ ->
+      Ok rev_checks
+  | Some { refmod_left; refmod_length = None }, _
+    when is_one ~builder refmod_left ->
+      Ok rev_checks                         (* the whole field: always valid *)
+  | Some refmod, Some size
+    when builder.fatal_exceptions (Bound Invalid_refmod) ->
+      refmod_checks ~builder ~size rev_checks refmod
+  | Some { refmod_left; refmod_length }, _ ->
+      let* rev_checks = field_ref_checks ~builder rev_checks refmod_left in
       match refmod_length with
       | None -> Ok rev_checks
-      | Some l -> field_ref_checks ~builder ~subscripts rev_checks l
+      | Some l -> field_ref_checks ~builder rev_checks l
 
 let fold_checks ~f rev_checks l =
   List.fold_left (fun acc x -> let* acc in f acc x) (Ok rev_checks) l
@@ -162,11 +225,11 @@ let terminator_references: _ terminator -> _ = function
   | IR_exit_program _ ->
       [], []
 
-let checks ~builder ~subscripts (field_refs, data_refs) =
+let checks ~builder (field_refs, data_refs) =
   let* rev_checks =
-    fold_checks ~f:(field_ref_checks ~builder ~subscripts) [] field_refs in
+    fold_checks ~f:(field_ref_checks ~builder) [] field_refs in
   let+ rev_checks =
-    fold_checks ~f:(data_ref_checks ~builder ~subscripts) rev_checks data_refs
+    fold_checks ~f:(data_ref_checks ~builder) rev_checks data_refs
   in
   List.rev rev_checks
 
@@ -210,33 +273,35 @@ let add_checks blocks ~label ~rev_stmts checks =
     label, rev_stmts
   end (label, rev_stmts) checks
 
-let check_block ~builder ~subscripts blocks label { block_stmts; block_term } =
+let check_block ~builder blocks label { block_stmts; block_term } =
   let* label, rev_stmts =
     Array.fold_left begin fun acc stmt ->
       let* label, rev_stmts = acc in
       let+ checks =
-        checks ~builder ~subscripts (statement_references ~&stmt) in
+        checks ~builder (statement_references ~&stmt) in
       let label, rev_stmts = add_checks blocks ~label ~rev_stmts checks in
       label, stmt :: rev_stmts
     end (Ok (label, [])) block_stmts
   in
   let+ checks =
-    checks ~builder ~subscripts (terminator_references ~&block_term) in
+    checks ~builder (terminator_references ~&block_term) in
   let label, rev_stmts = add_checks blocks ~label ~rev_stmts checks in
   add_block blocks label { block_stmts = Array.of_list (List.rev rev_stmts);
                            block_term }
 
-(** Inserts checks of subscripts before the statements and terminators that
-    use them.  Does nothing if these checks are disabled. *)
+(** Inserts checks of subscripts and reference modifications before the
+    statements and terminators that use them.  Does nothing if these checks
+    are disabled. *)
 let insert_checks ~builder (proc: _ procedure) =
-  let subscripts = builder.fatal_exceptions (Bound Subscript_out_of_bounds) in
-  if not subscripts then Ok proc else
+  if not (builder.fatal_exceptions (Bound Subscript_out_of_bounds) ||
+          builder.fatal_exceptions (Bound Invalid_refmod))
+  then Ok proc else
     let blocks = { next_label = Array.length proc.proc_blocks;
                    rev_blocks = [] } in
     let+ () =
       Array.fold_left begin fun acc (label, block) ->
         let* () = acc in
-        check_block ~builder ~subscripts blocks label block
+        check_block ~builder blocks label block
       end (Ok ()) (Array.mapi (fun i b -> i, b) proc.proc_blocks)
     in
     let proc_blocks = Array.make blocks.next_label None in
