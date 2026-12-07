@@ -39,29 +39,30 @@ let eval_data_refs ~vm state data_refs =
   with STOP errors ->
     error errors
 
-let run_arithmetic ~vm { operator; operand; targets; keep_on_size_error }
-    state =
+let run_arithmetic ~vm { operator; operand; target = { target; rounded };
+                         keep_on_size_error } state =
   let* state, operand = eval_field_ref ~vm state operand in
-  vm.arithmetic ~vm operator operand ~targets ~keep_on_size_error state
+  let* state, target = eval_field_ref ~vm state target in
+  vm.arithmetic ~vm operator operand ~target ~rounded ~keep_on_size_error state
 
-let run_compute ~vm { compute_expr; compute_targets;
+let run_compute ~vm { compute_expr; compute_target = { target; rounded };
                       compute_keep_on_size_error = keep_on_size_error } state =
-  let* state, rev_targets =
-    NEL.fold_left ~f:begin fun acc { target; rounded } ->
-      let* state, targets = acc in
-      let+ state, target = eval_field_ref ~vm state target in
-      state, (target, rounded) :: targets
-    end (Ok (state, [])) compute_targets
-  in
-  vm.compute ~vm compute_expr ~targets:(NEL.of_rev_list rev_targets)
-    ~keep_on_size_error state
+  let* state, target = eval_field_ref ~vm state target in
+  vm.compute ~vm compute_expr ~target ~rounded ~keep_on_size_error state
 
-let run_division ~vm { dividend; divisor; quotient; remainder;
+let run_store_decimal ~vm stored { target; rounded } ~keep_on_size_error
+    state =
+  let* state, target = eval_field_ref ~vm state target in
+  vm.store_decimal ~vm stored ~target ~rounded ~keep_on_size_error state
+
+let run_division ~vm { dividend; divisor; quotient_scale; remainder;
                        division_keep_on_size_error = keep_on_size_error }
     state =
   let* state, dividend = eval_field_ref ~vm state dividend in
   let* state, divisor = eval_field_ref ~vm state divisor in
-  vm.divide_remainder ~vm ~dividend ~divisor ~quotient ~remainder
+  let* state, quotient_scale = eval_field_ref ~vm state quotient_scale in
+  let* state, remainder = eval_field_ref ~vm state remainder in
+  vm.divide_remainder ~vm ~dividend ~divisor ~quotient_scale ~remainder
     ~keep_on_size_error state
 
 let eval_inspection ~vm state { inspect_mode; inspect_operations } =
@@ -185,13 +186,10 @@ let run_straight_statement ~vm state stmt =
   match ~&stmt with
   | IR_display display ->
       run_display ~vm display state
-  | IR_move { source; targets } ->
+  | IR_move { source; target } ->
       let* state, value = eval_data_ref ~vm state source in
-      NEL.fold_left ~f:begin fun state target ->
-        let* state in
-        let* state, into = eval_data_ref ~vm state target in
-        vm.move ~vm value ~into state
-      end (Ok state) targets
+      let* state, into = eval_data_ref ~vm state target in
+      vm.move ~vm value ~into state
   | IR_arithmetic arithmetic ->
       run_arithmetic ~vm arithmetic state
   | IR_compute computation ->
@@ -208,6 +206,14 @@ let run_straight_statement ~vm state stmt =
       run_unstring ~vm splitting state
   | IR_accept acceptance ->
       run_accept ~vm acceptance state
+  | IR_evaluate_decimal { evaluated; into } ->
+      vm.evaluate_decimal ~vm evaluated ~into state
+  | IR_store_decimal { stored; store_target;
+                      store_keep_on_size_error = keep_on_size_error } ->
+      run_store_decimal ~vm stored store_target ~keep_on_size_error state
+  | IR_record_exception { flag; recorded } ->
+      let* state, flag = eval_field_ref ~vm state flag in
+      vm.record_exception ~vm recorded ~flag state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })

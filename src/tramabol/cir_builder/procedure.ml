@@ -25,19 +25,21 @@ let error e = errors (NEL.one e)
 
 
 (** Basic blocks under construction, indexed by labels that may be reserved
-    before the blocks they designate are complete. *)
-type 'f code =
+    before the blocks they designate are complete, with the temporaries
+    allocated so far. *)
+type ('f, 'r) code =
   {
     next_label: label;
     next_counter: counter;
     blocks: (label * 'f basic_block) list;
+    temporaries: ('f, 'r) temporaries;
   }
 
 (** Errors are kept in the open block only, so that labels may still be reserved
     once an error has been encountered, and the remaining statements checked. *)
-type 'f acc =
+type ('f, 'r) acc =
   {
-    code: 'f code;
+    code: ('f, 'r) code;
     current: ('f open_block option, errors) result;
     (* Note: no open block if unreachable (after GO TO) *)
   }
@@ -86,7 +88,7 @@ type 'f loop_level =
 
 (** Loop bodies are given their exit label; they must close the current
     block. *)
-type 'f loop_body = continue_at:label -> 'f acc -> 'f acc
+type ('f, 'r) loop_body = continue_at:label -> ('f, 'r) acc -> ('f, 'r) acc
 
 (* --- *)
 
@@ -100,6 +102,13 @@ let reserve_label ({ code; _ } as acc) =
 let reserve_counter ({ code; _ } as acc) =
   let counter = code.next_counter in
   counter, { acc with code = { code with next_counter = succ counter } }
+
+(** Runs [f] on the temporaries of [acc], which [f] may extend.  Returns the
+    result of [f], and [acc] with the updated temporaries. *)
+let with_temporaries f ({ code; _ } as acc) =
+  match f code.temporaries with
+  | Ok (x, temporaries) -> Ok x, { acc with code = { code with temporaries } }
+  | Error _ as e -> e, acc
 
 let append_statement stmt acc =
   let append stmt b = { b with open_rev_stmts = stmt :: b.open_rev_stmts } in
@@ -176,13 +185,6 @@ let condition_checks { builder; _ } condition =
   if builder.fatal_exceptions (Size Division_by_zero)
   then division_checks (Expr.condition_division_locs condition)
   else []
-
-(** Returns a check for whether the single division of a statement at [loc]
-    divides by zero. *)
-let statement_division_check ~loc =
-  { check_condition = Size_condition Division_by_zero_raised;
-    check_exception = Division_by_zero_exception;
-    check_loc = loc }
 
 (** Returns the enabled checks for a statement at [loc] that has no ON SIZE
     ERROR phrase: those among [division_by_zero_checks], then a check for any
@@ -359,7 +361,7 @@ let resolve_procedure_range ctx
   start.target_label, (Option.value stop ~default:start).target_exit
 
 
-type 'f block_builder = 'f acc Cobol_unit.Visitor.folder
+type ('f, 'r) block_builder = ('f, 'r) acc Cobol_unit.Visitor.folder
 
 let translate_statements (visitor: _ block_builder) statements acc =
   Cobol_procedure.Visitor.fold_statements visitor statements acc
@@ -522,7 +524,7 @@ let varying_level { env; _ } (v: varying_phrase with_loc) =
     let target = { data_field = field_ref;
                    data_ref_loc = field_ref_loc;
                    data_refmod = None } in
-    IR_move { source; targets = NEL.one target } &@<- v
+    IR_move { source; target } &@<- v
   in
   let step =
     match var with
@@ -537,8 +539,8 @@ let varying_level { env; _ } (v: varying_phrase with_loc) =
           | None ->
               Literal.create ~builder:env.builder (Integer_value Z.one &@<- v)
         in
-        let targets = NEL.one { target; rounded = false } in
-        IR_arithmetic { operator = Add; operand; targets;
+        IR_arithmetic { operator = Add; operand;
+                        target = { target; rounded = false };
                         keep_on_size_error = false } &@<- v
   in
   { level_init = Some init;
@@ -666,18 +668,100 @@ let translate_display env (stmt: display_stmt with_loc) =
     advancing = not ~&stmt.no_advancing;
     display_target }
 
-let translate_move_statement env stmt =
+(** Returns a move that copies the bytes of [source] into [into], a temporary
+    with the same definition [def].  Moves alphanumeric fields and groups as
+    they are, and other fields through reference modifications [(1:)], which
+    view them as alphanumeric fields of the same size.  The copy is thus exact
+    even when [source] holds invalid data. *)
+let byte_copy ~builder ~loc ~(def: Cobol_data.Types.field_definition with_loc)
+    ~source ~into =
+  let+ data_refmod =
+    match ~&def.field_layout with
+    | Struct_field _
+    | Elementary_field { usage = Alphanumeric _; _ } ->
+        Ok None
+    | Elementary_field _ ->
+        let+ one =
+          Literal.create ~builder (Cobol_data.Types.Integer_value Z.one &@ loc)
+        in
+        Some { refmod_left = one; refmod_length = None }
+  in
+  IR_move { source = { data_field = source; data_ref_loc = loc; data_refmod };
+            target = { data_field = into; data_ref_loc = loc; data_refmod } }
+  &@ loc
+
+(** Freezes the value of field [f] into a temporary at [slot], unless [f] is
+    constant.  Returns the statements that copy [f] into the temporary, the
+    temporary, or [f] if it is constant, and the updated [temporaries]. *)
+let freeze_field { builder; _ } temporaries ~slot ~loc (f: _ field) =
+  match f with
+  | Constant_field _ ->
+      Ok (([], f), temporaries)
+  | Field_in_memory { field_info = { field_definition = def; _ }; _ } ->
+      let* into, temporaries =
+        Temporaries.value_like ~builder temporaries ~slot def in
+      let+ copy = byte_copy ~builder ~loc ~def ~source:f ~into in
+      ([copy], into), temporaries
+
+(** Like {!freeze_field}, for the field of [r]. *)
+let freeze_field_ref env temporaries ~slot ~loc (r: _ field_reference) =
+  let+ (copies, field_ref), temporaries =
+    freeze_field env temporaries ~slot ~loc r.field_ref in
+  (copies, { r with field_ref }), temporaries
+
+(** Freezes the value of [source], and of its reference modification if any.
+    Returns the statements that copy them into temporaries, the source that
+    reads these temporaries, and the updated [temporaries]. *)
+let freeze_source env temporaries ~loc (source: _ data_reference) =
+  let* (base_copies, data_field), temporaries =
+    freeze_field env temporaries ~slot:0 ~loc source.data_field in
+  let+ (refmod_copies, data_refmod), temporaries =
+    match source.data_refmod with
+    | None ->
+        Ok (([], None), temporaries)
+    | Some { refmod_left; refmod_length } ->
+        let* (left_copies, refmod_left), temporaries =
+          freeze_field_ref env temporaries ~slot:1 ~loc refmod_left in
+        let+ (length_copies, refmod_length), temporaries =
+          match refmod_length with
+          | None ->
+              Ok (([], None), temporaries)
+          | Some length ->
+              let+ (copies, length), temporaries =
+                freeze_field_ref env temporaries ~slot:2 ~loc length in
+              (copies, Some length), temporaries
+        in
+        (left_copies @ length_copies, Some { refmod_left; refmod_length }),
+        temporaries
+  in
+  (base_copies @ refmod_copies, { source with data_field; data_refmod }),
+  temporaries
+
+(** Translates the MOVE statement [stmt] into one IR move per target.  With
+    several targets, first freezes the source unless it is constant, because a
+    target may change it.  The source is thus evaluated once, and the
+    subscripts and reference modifications of each target just before the move
+    into it.  Returns the IR statements and the updated [temporaries]. *)
+let translate_move_statement env temporaries stmt =
+  let loc = ~@stmt in
   match ~&stmt with
   | MoveSimple { from; to_ } ->
-      let+ source = Expr.resolve_scalar_data_reference env (from &@<- stmt)
-      and+ targets =
-        map_nel (NEL.of_list to_) ~f:begin fun i ->
+      let* source = Expr.resolve_scalar_data_reference env (from &@<- stmt)
+      and* targets =
+        map_list to_ ~f:begin fun i ->
           Expr.resolve_data_reference env (Ident i &@<- stmt)
         end
       in
-      IR_move { source; targets } &@<- stmt
+      let+ (copies, source), temporaries =
+        match source.data_field, targets with
+        | Constant_field _, _ | _, ([] | [_]) -> Ok (([], source), temporaries)
+        | Field_in_memory _, _ -> freeze_source env temporaries ~loc source
+      in
+      copies @
+      List.map (fun target -> IR_move { source; target } &@ loc) targets,
+      temporaries
   | MoveCorresponding _ ->
-      error @@ Unsupported { stuff = Statement (Move ~&stmt); loc = ~@stmt }
+      error @@ Unsupported { stuff = Statement (Move ~&stmt); loc }
 
 let translate_rounded_target env ~loc ~unsupported
     (t: ident Cobol_ptree.rounded) =
@@ -693,6 +777,15 @@ let translate_rounded_targets env ~loc ~unsupported targets =
   map_nel (NEL.of_list targets)
     ~f:(translate_rounded_target env ~loc ~unsupported)
 
+(** An ADD, SUBTRACT, MULTIPLY or DIVIDE statement, before it is split into one
+    IR statement per target. *)
+type 'f arithmetic_statement =
+  {
+    operator: arithmetic_operator;
+    operand: 'f field_reference;
+    targets: 'f arithmetic_target NEL.t;
+  }
+
 let translate_arithmetic env ~operator ~statement stmt =
   let loc = ~@stmt in
   let unsupported = Unsupported { stuff = Statement (statement ~&stmt); loc } in
@@ -700,34 +793,105 @@ let translate_arithmetic env ~operator ~statement stmt =
   | ArithSimple { operands = [operand]; targets } ->
       let+ operand = Expr.resolve_scalar env (operand &@ loc)
       and+ targets = translate_rounded_targets env ~loc ~unsupported targets in
-      { operator; operand; targets; keep_on_size_error = false }
+      { operator; operand; targets }
   | _ ->
       error unsupported
+
+(** A COMPUTE statement, or the GIVING form of an arithmetic statement, before
+    it is split into IR statements. *)
+type 'f computation_statement =
+  {
+    expr: 'f arithmetic_expression;
+    targets: 'f arithmetic_target NEL.t;
+  }
 
 (** Returns the computation of [left operator right] into the targets
     [giving]. *)
 let translate_giving env ~loc ~unsupported left operator right giving =
   let+ left = Expr.resolve_scalar env (left &@ loc)
   and+ right = Expr.resolve_scalar env (right &@ loc)
-  and+ compute_targets =
-    translate_rounded_targets env ~loc ~unsupported giving
-  in
-  let compute_expr =
-    Arith_binop { left = Arith_operand left; operator;
-                  right = Arith_operand right; loc }
-  in
-  { compute_expr; compute_targets; compute_keep_on_size_error = false }
+  and+ targets = translate_rounded_targets env ~loc ~unsupported giving in
+  { expr = Arith_binop { left = Arith_operand left; operator;
+                         right = Arith_operand right; loc };
+    targets }
 
-(** Appends [statement ~guarded] to the current block.  [guarded] tells
-    whether there are exception handlers.  With handlers, the block branches to
-    the first handler if [condition] was raised, and to the second one
-    otherwise.  Without handlers, [checks] follow the statement. *)
-let translate_exception_handlers visitor ~loc ~condition ~checks ~statement
+let int_literal { builder; _ } ~loc n =
+  Literal.create ~builder (Cobol_data.Types.Integer_value (Z.of_int n) &@ loc)
+
+let data_of_field_ref { field_ref; field_ref_loc } =
+  { data_field = field_ref; data_ref_loc = field_ref_loc; data_refmod = None }
+
+(** Closes the current block with a branch that stops the program with a
+    division by zero when [divisor] is zero, then opens a block that runs
+    otherwise.  Does nothing if divisions by zero are not fatal.  Use it before
+    a statement whose only division has a field as divisor, as for subscripts:
+    it replaces the check for EC-SIZE-ZERO-DIVIDE after the statement. *)
+let append_zero_divisor_check ({ builder; _ } as env) ~loc ~divisor acc =
+  if not (builder.fatal_exceptions (Size Division_by_zero)) then acc else
+    let fatal_label, acc = reserve_label acc in
+    let continue, acc = reserve_label acc in
+    end_block acc ~terminator:begin
+      let+ zero = int_literal env ~loc 0 in
+      IR_branch { condition = Cond_compare { left = divisor; relation = Equal;
+                                             right = zero };
+                  if_true = fatal_label; if_false = continue } &@ loc
+    end |>
+    open_at fatal_label |>
+    end_block ~terminator:(Ok (IR_fatal Division_by_zero_exception &@ loc)) |>
+    open_at continue
+
+(** A step in the translation of a single COBOL statement with exception
+    phrases. *)
+type 'f step =
+  | Raising of 'f straight_statement with_loc * 'f check list
+  (** A statement that may raise an exception.  Without handlers, the given
+      checks follow it. *)
+  | Plain of 'f straight_statement with_loc
+  (** A statement that raises no exception. *)
+  | Unless_raised of 'f step list
+  (** Steps that, with handlers, are skipped when a step before them raised an
+      exception. *)
+  | Zero_divisor_check of 'f field_reference * srcloc
+  (** A check that the divisor is not zero (see {!append_zero_divisor_check}).
+      Only used without handlers. *)
+
+let rec count_raising steps =
+  List.fold_left begin fun n -> function
+    | Raising _ -> succ n
+    | Plain _ | Zero_divisor_check _ -> n
+    | Unless_raised steps -> n + count_raising steps
+  end 0 steps
+
+(** Appends [steps ~guarded], the IR statements that translate a single COBOL
+    statement, to the current block.  [guarded] tells whether there are
+    exception handlers.  With handlers, the block branches to the first handler
+    if any of these IR statements raised [condition], and to the second one
+    otherwise.  When several of them may raise, each records in a flag whether
+    it raised an exception, and the branch tests that flag. *)
+let translate_exception_handlers env visitor ~loc ~condition ~steps
     { dual_handler_pos; dual_handler_neg } acc =
+  (* Appends [steps].  Each raising statement is followed by [after checks].
+     [unless_raised] wraps the [Unless_raised] steps. *)
+  let rec append_steps ~after ~unless_raised steps acc =
+    List.fold_left begin fun acc -> function
+      | Raising (stmt, checks) ->
+          append_statement (Ok stmt) acc |> after checks
+      | Plain stmt ->
+          append_statement (Ok stmt) acc
+      | Zero_divisor_check (divisor, loc) ->
+          append_zero_divisor_check env ~loc ~divisor acc
+      | Unless_raised steps ->
+          unless_raised (append_steps ~after ~unless_raised steps) acc
+    end acc steps
+  in
+  let append_steps steps ~after ~unless_raised acc = match steps with
+    | Error _ as e -> append_statement e acc
+    | Ok steps -> append_steps ~after ~unless_raised steps acc
+  in
   match dual_handler_pos, dual_handler_neg with
   | [], [] ->
-      append_statement (statement ~guarded:false) acc |>
-      append_checks ~loc checks
+      append_steps (steps ~guarded:false) acc
+        ~after:(append_checks ~loc) ~unless_raised:(fun f acc -> f acc)
   | _ ->
       let join, acc = reserve_label acc in
       let handler_label statements acc =
@@ -743,92 +907,234 @@ let translate_exception_handlers visitor ~loc ~condition ~checks ~statement
         | _ -> open_at label acc |> translate_statements visitor statements |>
                end_block ~terminator:(goto ~loc join)
       in
-      let branch =
-        IR_branch { condition = Cond_exception_raised condition;
-                    if_true = on_exception; if_false = not_on_exception }
+      let branch condition ~if_true ~if_false =
+        IR_branch { condition; if_true; if_false } &@ loc
       in
-      append_statement (statement ~guarded:true) acc |>
-      end_block ~terminator:(Ok (branch &@ loc)) |>
+      let steps = steps ~guarded:true in
+      begin match steps with
+        | Ok [Raising _] | Error _ ->
+            append_steps steps acc ~after:(fun _ -> Fun.id)
+              ~unless_raised:(fun f acc -> f acc) |>
+            end_block ~terminator:(Ok (branch (Cond_exception_raised condition)
+                                         ~if_true:on_exception
+                                         ~if_false:not_on_exception))
+        | Ok steps ->
+            assert (count_raising steps > 0);
+            let flag, acc =
+              with_temporaries (Temporaries.flag ~builder:env.builder ~loc) acc
+            in
+            let flag =
+              let+ flag
+              and+ zero = int_literal env ~loc 0
+              and+ one = int_literal env ~loc 1 in
+              { field_ref = flag; field_ref_loc = loc }, zero, one
+            in
+            let reset =
+              let+ flag, zero, _ = flag in
+              IR_move { source = data_of_field_ref zero;
+                        target = data_of_field_ref flag } &@ loc
+            and record =
+              let+ flag, _, _ = flag in
+              IR_record_exception { flag; recorded = condition } &@ loc
+            and raised =
+              let+ flag, _, one = flag in
+              Cond_compare { left = flag; relation = Equal; right = one }
+            in
+            let unless_raised f acc =
+              let skip, acc = reserve_label acc in
+              let continue, acc = reserve_label acc in
+              end_block acc ~terminator:begin
+                let+ raised in
+                branch raised ~if_true:skip ~if_false:continue
+              end |>
+              open_at continue |> f |>
+              switch_block ~terminator:(goto ~loc skip) ~next:skip
+            in
+            append_statement reset acc |>
+            append_steps (Ok steps) ~unless_raised
+              ~after:(fun _ -> append_statement record) |>
+            end_block ~terminator:begin
+              let+ raised in
+              branch raised ~if_true:on_exception ~if_false:not_on_exception
+            end
+      end |>
       translate_handler on_exception dual_handler_pos |>
       translate_handler not_on_exception dual_handler_neg |>
       open_at join
 
-(** Appends [statement] to the current block.  With ON SIZE ERROR or NOT ON
-    SIZE ERROR handlers, the statement keeps its targets on a size error, and
+(** Appends [statements] to the current block.  With ON SIZE ERROR or NOT ON
+    SIZE ERROR handlers, the statements keep their targets on a size error, and
     the block branches to the matching handler.  Without handlers, the enabled
-    checks among [division_by_zero_checks] and a check for other size errors
-    follow the statement (see {!size_error_checks}). *)
-let translate_size_error_handlers env visitor ~loc ~statement
-    ~division_by_zero_checks handlers acc =
-  translate_exception_handlers visitor ~loc handlers acc
+    checks among the division-by-zero checks of each raising statement, and a
+    check for other size errors, follow that statement (see
+    {!size_error_checks}). *)
+let translate_size_error_handlers env visitor ~loc ~statements handlers acc =
+  let rec with_checks = function
+    | Raising (stmt, division_by_zero_checks) ->
+        Raising (stmt, size_error_checks env ~loc division_by_zero_checks)
+    | Plain _ | Zero_divisor_check _ as step -> step
+    | Unless_raised steps -> Unless_raised (List.map with_checks steps)
+  in
+  translate_exception_handlers env visitor ~loc handlers acc
     ~condition:(Size_condition Any_size_error)
-    ~checks:(size_error_checks env ~loc division_by_zero_checks)
-    ~statement:(fun ~guarded -> statement ~keep_on_size_error:guarded)
+    ~steps:begin fun ~guarded ->
+      let+ steps = statements ~keep_on_size_error:guarded in
+      List.map with_checks steps
+    end
 
+(** Appends the IR statements of [arithmetic] to the current block, one per
+    target, in order.  Each of them evaluates the operand again, as cobc
+    does. *)
 let translate_arithmetic_operation env visitor ~loc handlers arithmetic acc =
-  let division_by_zero_checks = match arithmetic with
-    | Ok { operator = Divide; _ } -> [statement_division_check ~loc]
-    | Ok { operator = Add | Subtract | Multiply; _ } | Error _ -> []
-  in
-  translate_size_error_handlers env visitor ~loc ~division_by_zero_checks
-    handlers ~statement:begin fun ~keep_on_size_error ->
-      let+ a = arithmetic in
-      IR_arithmetic { a with keep_on_size_error } &@ loc
+  translate_size_error_handlers env visitor ~loc handlers
+    ~statements:begin fun ~keep_on_size_error ->
+      let+ { operator; operand; targets } = arithmetic in
+      List.concat_map begin fun target ->
+        (* Every target may change the divisor, which is evaluated again for
+           each of them.  So it is checked before each of them. *)
+        (if operator = Divide && not keep_on_size_error
+         then [Zero_divisor_check (operand, loc)] else []) @
+        [Raising (IR_arithmetic { operator; operand; target;
+                                  keep_on_size_error } &@ loc, [])]
+      end (NEL.to_list targets)
     end acc
 
+(** Appends the IR statements of [computation] to the current block.  With
+    several targets, evaluates the expression once into a decimal register,
+    then stores the register into each target.  As with cobc, this evaluates
+    the subscripts and reference modifications of each target just before the
+    store into it.  Checks the divisor before the evaluation when the
+    expression is a single division of two operands, and checks for divisions
+    by zero after it otherwise. *)
 let translate_computation env visitor ~loc handlers computation acc =
-  let division_by_zero_checks = match computation with
-    | Ok { compute_expr; _ } ->
-        division_checks (Expr.division_locs [compute_expr])
-    | Error _ ->
-        []
-  in
-  translate_size_error_handlers env visitor ~loc ~division_by_zero_checks
-    handlers
-    ~statement:begin fun ~keep_on_size_error:compute_keep_on_size_error ->
-      let+ c = computation in
-      IR_compute { c with compute_keep_on_size_error } &@ loc
+  translate_size_error_handlers env visitor ~loc handlers
+    ~statements:begin fun ~keep_on_size_error ->
+      let+ { expr; targets } = computation in
+      let divisor_check, division_by_zero_checks =
+        match expr with
+        | Arith_binop { operator = Quotient; left = Arith_operand _;
+                        right = Arith_operand divisor; loc } ->
+            (if keep_on_size_error then []
+             else [Zero_divisor_check (divisor, loc)]),
+            []
+        | _ ->
+            [], division_checks (Expr.division_locs [expr])
+      in
+      divisor_check @
+      match targets with
+      | One compute_target ->
+          [Raising (IR_compute { compute_expr = expr; compute_target;
+                                 compute_keep_on_size_error =
+                                   keep_on_size_error } &@ loc,
+                    division_by_zero_checks)]
+      | _ ->
+          let register = Temporaries.decimal_register in
+          Raising (IR_evaluate_decimal { evaluated = expr; into = register }
+                   &@ loc, division_by_zero_checks) ::
+          List.map begin fun store_target ->
+            Raising (IR_store_decimal { stored = register; store_target;
+                                        store_keep_on_size_error =
+                                          keep_on_size_error } &@ loc, [])
+          end (NEL.to_list targets)
     end acc
 
+(** A DIVIDE statement with a REMAINDER phrase, before it is split into IR
+    statements. *)
+type 'f division_statement =
+  {
+    dividend: 'f field_reference;
+    divisor: 'f field_reference;
+    quotient: 'f arithmetic_target;
+    remainder: 'f field_reference;
+  }
+
+(** Appends the IR statements of [division] to the current block.  First
+    freezes the dividend and divisor, because the quotient may change them.
+    Then stores the quotient as a COMPUTE would.  Last, computes the remainder
+    from the frozen values, with a scratch temporary that gives the scale of
+    the quotient.  The subscripts of the remainder are thus evaluated once the
+    quotient is stored.  With [iso_remainder], leaves the remainder unchanged
+    when the quotient has a handled size error. *)
 let translate_division env visitor ~loc handlers division acc =
-  let division_by_zero_checks = [statement_division_check ~loc] in
-  translate_size_error_handlers env visitor ~loc ~division_by_zero_checks
-    handlers
-    ~statement:begin fun ~keep_on_size_error:division_keep_on_size_error ->
-      let+ d = division in
-      IR_divide_remainder { d with division_keep_on_size_error } &@ loc
+  let steps, acc =
+    with_temporaries begin fun temporaries ->
+      let* { dividend; divisor; quotient; remainder } = division in
+      let* (dividend_copies, dividend), temporaries =
+        freeze_field_ref env temporaries ~slot:0 ~loc dividend in
+      let* (divisor_copies, divisor), temporaries =
+        freeze_field_ref env temporaries ~slot:1 ~loc divisor in
+      let+ quotient_scale, temporaries =
+        match quotient.target.field_ref with
+        | Field_in_memory { field_info = { field_definition = def; _ }; _ } ->
+            let+ field, temporaries =
+              Temporaries.value_like ~builder:env.builder temporaries
+                ~slot:2 def
+            in
+            { field_ref = field;
+              field_ref_loc = quotient.target.field_ref_loc }, temporaries
+        | Constant_field _ ->                (* not a valid target anyway *)
+            Ok (quotient.target, temporaries)
+      in
+      begin fun ~keep_on_size_error ->
+        let compute =
+          IR_compute {
+            compute_expr = Arith_binop { left = Arith_operand dividend;
+                                         operator = Quotient;
+                                         right = Arith_operand divisor; loc };
+            compute_target = quotient;
+            compute_keep_on_size_error = keep_on_size_error } &@ loc
+        and remainder =
+          Raising (IR_divide_remainder {
+              dividend; divisor; quotient_scale; remainder;
+              division_keep_on_size_error = keep_on_size_error } &@ loc, [])
+        in
+        List.map (fun s -> Plain s) (dividend_copies @ divisor_copies) @
+        (if keep_on_size_error then []
+         else [Zero_divisor_check (divisor, loc)]) @
+        [Raising (compute, []);
+         if keep_on_size_error && env.builder.iso_remainder
+         then Unless_raised [remainder]
+         else remainder]
+      end, temporaries
+    end acc
+  in
+  translate_size_error_handlers env visitor ~loc handlers
+    ~statements:begin fun ~keep_on_size_error ->
+      let+ steps in
+      steps ~keep_on_size_error
     end acc
 
 (** Like {!translate_exception_handlers}, for exceptions that are never
     fatal.  Without handlers, nothing follows [statement]. *)
-let translate_nonfatal_exception_handlers visitor ~loc ~condition ~statement
-    handlers acc =
-  translate_exception_handlers visitor ~loc handlers acc ~condition ~checks:[]
-    ~statement:(fun ~guarded:_ -> statement)
+let translate_nonfatal_exception_handlers env visitor ~loc ~condition
+    ~statement handlers acc =
+  translate_exception_handlers env visitor ~loc handlers acc ~condition
+    ~steps:(fun ~guarded:_ -> Result.map (fun s -> [Raising (s, [])]) statement)
 
 let translate_string_statement { env; _ } visitor stmt acc =
   let loc = ~@stmt in
-  translate_nonfatal_exception_handlers visitor ~loc ~&stmt.string_on_overflow
+  translate_nonfatal_exception_handlers env visitor ~loc
+    ~&stmt.string_on_overflow
     acc ~condition:Overflow_condition
     ~statement:(let+ c = Strings.translate_string env stmt in
                 IR_string c &@ loc)
 
 let translate_unstring_statement { env; _ } visitor stmt acc =
   let loc = ~@stmt in
-  translate_nonfatal_exception_handlers visitor ~loc
+  translate_nonfatal_exception_handlers env visitor ~loc
     ~&stmt.unstring_on_overflow acc ~condition:Overflow_condition
     ~statement:(let+ s = Strings.translate_unstring env stmt in
                 IR_unstring s &@ loc)
 
 let translate_display_statement { env; _ } visitor stmt acc =
   let display = translate_display env stmt and loc = ~@stmt in
-  translate_nonfatal_exception_handlers visitor ~loc ~&stmt.on_exception acc
+  translate_nonfatal_exception_handlers env visitor ~loc ~&stmt.on_exception acc
     ~condition:Display_condition
     ~statement:(let+ d = display in IR_display d &@ loc)
 
 let translate_accept_statement { env; _ } visitor stmt acc =
   let acceptance, handlers = Accept.translate env stmt and loc = ~@stmt in
-  translate_nonfatal_exception_handlers visitor ~loc handlers acc
+  translate_nonfatal_exception_handlers env visitor ~loc handlers acc
     ~condition:Accept_condition
     ~statement:(let+ a = acceptance in IR_accept a &@ loc)
 
@@ -842,12 +1148,11 @@ let translate_compute_statement { env; _ } visitor stmt acc =
   let loc = ~@stmt in
   let unsupported = Unsupported { stuff = Statement (Compute ~&stmt); loc } in
   let computation =
-    let+ compute_expr =
-      Expr.resolve_arithmetic_expression env ~&stmt.compute_expr
-    and+ compute_targets =
+    let+ expr = Expr.resolve_arithmetic_expression env ~&stmt.compute_expr
+    and+ targets =
       translate_rounded_targets env ~loc ~unsupported ~&stmt.compute_targets
     in
-    { compute_expr; compute_targets; compute_keep_on_size_error = false }
+    { expr; targets }
   in
   translate_computation env visitor ~loc ~&stmt.compute_on_size_error
     computation acc
@@ -863,7 +1168,7 @@ let translate_multiply_statement { env; _ } visitor stmt acc =
         and+ targets =
           translate_rounded_targets env ~loc ~unsupported multiplicand
         in
-        { operator = Multiply; operand; targets; keep_on_size_error = false }
+        { operator = Multiply; operand; targets }
       in
       translate_arithmetic_operation env visitor ~loc handlers arithmetic acc
   | MultiplyGiving { multiplier; multiplicand; targets } ->
@@ -884,7 +1189,7 @@ let translate_divide_statement { env; _ } visitor stmt acc =
         and+ targets =
           translate_rounded_targets env ~loc ~unsupported dividends
         in
-        { operator = Divide; operand; targets; keep_on_size_error = false }
+        { operator = Divide; operand; targets }
       in
       translate_arithmetic_operation env visitor ~loc handlers arithmetic acc
   | DivideGiving { divisor; dividend; giving; remainder = None; _ } ->
@@ -899,8 +1204,7 @@ let translate_divide_statement { env; _ } visitor stmt acc =
         and+ divisor = Expr.resolve_scalar env (divisor &@ loc)
         and+ quotient = translate_rounded_target env ~loc ~unsupported quotient
         and+ remainder = Expr.resolve_ident env (remainder &@ loc) in
-        { dividend; divisor; quotient; remainder;
-          division_keep_on_size_error = false }
+        { dividend; divisor; quotient; remainder }
       in
       translate_division env visitor ~loc handlers division acc
   | DivideGiving { remainder = Some _; _ } ->
@@ -973,7 +1277,13 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
 
     method! fold_move' s acc =
       Cobol_common.Visitor.skip @@
-      append_statement (translate_move_statement env s) acc
+      let moves, acc =
+        with_temporaries (fun t -> translate_move_statement env t s) acc in
+      match moves with
+      | Ok moves ->
+          List.fold_left (fun acc m -> append_statement (Ok m) acc) acc moves
+      | Error _ as e ->
+          append_statement e acc
 
     method! fold_add' s acc =
       Cobol_common.Visitor.skip @@
@@ -1234,8 +1544,10 @@ let translate_paragraph ctx ~performed ~continuation info acc =
       close_with_exit_check ~loc ~exit_points:(paragraph_exits @ section_exits)
         continuation acc
 
+(** Translates [procedure].  Returns the CIR procedure, and the records of the
+    temporaries it uses, in allocation order. *)
 let translate env ~loc (procedure: Cobol_unit.Types.procedure)
-  : (_ Cir_types.procedure, _) result =
+  : (_ Cir_types.procedure * _ list, _) result =
   let proc_entry = 0 in
   let next_label, targets, paragraphs = label_paragraphs procedure in
   let performed = performed_exit_points ~env ~procedure ~targets paragraphs in
@@ -1243,10 +1555,11 @@ let translate env ~loc (procedure: Cobol_unit.Types.procedure)
     match paragraphs with
     | [] ->
         { code = { next_label = succ proc_entry; next_counter = 0;
-                   blocks = [] };
+                   blocks = []; temporaries = Temporaries.empty };
           current = open_block proc_entry }
     | _ ->
-        { code = { next_label; next_counter = 0; blocks = [] };
+        { code = { next_label; next_counter = 0; blocks = [];
+                   temporaries = Temporaries.empty };
           current = Ok None }
   in
   let rec translate_paragraphs ~section_exit acc = function
@@ -1271,5 +1584,8 @@ let translate env ~loc (procedure: Cobol_unit.Types.procedure)
     close_block ~terminator:(implicit_stop ~loc) @@
     translate_paragraphs ~section_exit:None acc paragraphs
   in
-  Bounds.insert_checks ~builder:env.builder
-    { proc_blocks = blocks code; proc_entry }
+  let+ proc =
+    Bounds.insert_checks ~builder:env.builder
+      { proc_blocks = blocks code; proc_entry }
+  in
+  proc, Temporaries.records code.temporaries

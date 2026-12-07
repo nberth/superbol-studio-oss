@@ -274,14 +274,21 @@ and ('f, 'r) memory_storage =
 
 [@@deriving show { with_path = false }]
 
-(** Straight-line statements for the PROCEDURE DIVISION, that cannot branch. *)
+(** Register that holds the full-precision result of an arithmetic expression,
+    between the IR statements that translate a single COBOL statement. *)
+type decimal_register = int
+[@@deriving show]
+
+(** Straight-line statements for the PROCEDURE DIVISION, which cannot branch.
+    Each evaluates all the references it uses before it stores anything.  All
+    store into a single target, except INSPECT, STRING and UNSTRING. *)
 type 'f straight_statement =
   | IR_display of
       'f display
-  | IR_move of
+  | IR_move of                                      (* a single target *)
       {
         source: 'f data_reference;
-        targets: 'f data_reference NEL.t;
+        target: 'f data_reference;
       }
   | IR_arithmetic of
       'f arithmetic_operation
@@ -300,6 +307,26 @@ type 'f straight_statement =
       'f data_reference splitting
   | IR_accept of
       'f data_reference acceptance
+  | IR_evaluate_decimal of
+      {
+        evaluated: 'f arithmetic_expression;
+        into: decimal_register;
+      }
+      (** Evaluates an expression, at full precision, without storing it in
+          any field. *)
+  | IR_store_decimal of
+      {
+        stored: decimal_register;
+        store_target: 'f arithmetic_target;
+        store_keep_on_size_error: bool;
+      }
+  | IR_record_exception of
+      {
+        flag: 'f field_reference;
+        recorded: exception_condition;
+      }
+      (** Sets [flag] to [1] if the operation right before raised an exception
+          that satisfies [recorded], and leaves it unchanged otherwise. *)
 
 and 'f display =
   {
@@ -317,13 +344,13 @@ and display_target =
   | Display_upon_argument_number                      (* exactly one item *)
   | Display_upon_command_line                         (* exactly one item *)
 
-(** On a size error, the operation keeps its targets unchanged if
-    [keep_on_size_error] holds.  Otherwise, it truncates the results. *)
+(** On a size error, the operation keeps its target unchanged if
+    [keep_on_size_error] holds.  Otherwise, it truncates the result. *)
 and 'f arithmetic_operation =
   {
     operator: arithmetic_operator;
     operand: 'f field_reference;
-    targets: 'f arithmetic_target NEL.t;
+    target: 'f arithmetic_target;
     keep_on_size_error: bool;
   }
 
@@ -342,16 +369,20 @@ and 'f arithmetic_target =
 and 'f computation =
   {
     compute_expr: 'f arithmetic_expression;
-    compute_targets: 'f arithmetic_target NEL.t;
+    compute_target: 'f arithmetic_target;
     compute_keep_on_size_error: bool;
   }
 
+(** [remainder := dividend - trunc (dividend / divisor) * divisor].  The
+    quotient is truncated to the scale of [quotient_scale].  This field has the
+    definition of the quotient of the DIVIDE statement, and the operation may
+    change it. *)
 and 'f remainder_division =
   {
     dividend: 'f field_reference;
     divisor: 'f field_reference;
-    quotient: 'f arithmetic_target;
-    remainder: 'f field_reference;       (* accessed once quotient is stored *)
+    quotient_scale: 'f field_reference;
+    remainder: 'f field_reference;
     division_keep_on_size_error: bool;
   }
 

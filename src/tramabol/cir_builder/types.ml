@@ -144,11 +144,25 @@ type ('f, 'r, 'm) builder =
     const_fields: 'f immutable_field CONST_TABLE.t;
 
     fatal_exceptions: cobol_exception -> bool;
+    iso_remainder: bool;    (* keep REMAINDER targets on handled size errors *)
   }
 
 let default_fatal_exceptions: cobol_exception -> bool = function
   | Bound _ -> true
   | Size _ -> false
+
+(** Hidden fields that the builder allocates while translating statements, in
+    records of their own.  See {!Temporaries}. *)
+type ('f, 'r) temporaries =
+  {
+    next_temporary: int;
+    rev_temporary_records: 'r record_handle list;
+    value_temporaries:                   (* by definition of the field they
+                                            copy, then by slot *)
+      (Cobol_data.Types.field_definition with_loc * (int * 'f field) list)
+        list;
+    flag: 'f field option;
+  }
 
 type ('f, 'r, 'm) env =
   {

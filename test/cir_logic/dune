@@ -1,6 +1,6 @@
 (library
  (name test_cir_logic)
- (modules explore_testing explore_basic)
+ (modules explore_testing explore_basic cir_shapes)
  (preprocess (pps ppx_expect))
  (inline_tests (modes best))
  (libraries cir_builder cir_logic cir_types cobol_common cobol_data

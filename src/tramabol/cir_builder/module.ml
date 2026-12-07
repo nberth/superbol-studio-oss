@@ -32,10 +32,16 @@ let of_cobol_unit ~builder (unit: Cobol_unit.Types.t) =
   in
   let* module_data = Storage.create ~builder ~&unit.unit_data in
   let env = { named_fields = module_data.map; builder } in
-  let* proc = Procedure.translate env ~loc:~@unit ~&unit.unit_procedure in
+  let* proc, temporary_records =
+    Procedure.translate env ~loc:~@unit ~&unit.unit_procedure in
+  let working_storage =
+    { module_data.working_storage with
+      storage_records =
+        module_data.working_storage.storage_records @ temporary_records }
+  in
   Ok {
     module_memory;
     module_unit = unit;
-    module_data;
+    module_data = { module_data with working_storage };
     module_proc = proc;
   }

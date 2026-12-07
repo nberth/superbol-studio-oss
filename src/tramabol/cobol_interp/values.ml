@@ -25,9 +25,10 @@ let builder ~options : builder =
     const_fields = CONST_TABLE.create 42;
 
     fatal_exceptions = options.fatal_exceptions;
+    iso_remainder = options.iso_remainder;
   }
 
-let manager ~options : manager =
+let manager : manager =
   Cir_logic.Types.{
     mode = Det_mode;
 
@@ -57,6 +58,9 @@ let manager ~options : manager =
     accept = Update.accept;
 
     arithmetic = Update.arithmetic;
+    record_exception = Update.record_exception;
     compute = Update.compute;
-    divide_remainder = Update.divide_remainder ~options;
+    evaluate_decimal = Update.evaluate_decimal;
+    store_decimal = Update.store_decimal;
+    divide_remainder = Update.divide_remainder;
   }

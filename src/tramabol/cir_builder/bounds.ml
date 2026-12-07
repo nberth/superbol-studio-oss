@@ -14,9 +14,9 @@
 (** Checks of subscripts and reference modifications, inserted before the
     statements and terminators that use them.
 
-    References that are evaluated after a statement has stored data are not
-    checked here, because their subscripts and reference modifications may
-    depend on that data.  The VM checks them when it accesses them. *)
+    Every straight statement evaluates all the references it uses before it
+    stores any data (see {!Cir_types.straight_statement}), so these checks
+    cover every access. *)
 
 open Cobol_common.Srcloc.TYPES
 open Cir_types
@@ -159,20 +159,22 @@ let rec arithmetic_operands = function
   | Arith_binop { left; right; _ } ->
       arithmetic_operands left @ arithmetic_operands right
 
-(** Field and data references that are evaluated before the statement stores
-    any data. *)
+(** Field and data references that a statement uses. *)
 let statement_references: _ straight_statement -> _ = function
   | IR_display { data_refs; _ } ->
       [], Array.to_list data_refs
-  | IR_move { source; targets } ->
-      [], [source; NEL.hd targets]
-  | IR_arithmetic { operand; targets; _ } ->
-      [operand; (NEL.hd targets).target], []
-  | IR_compute { compute_expr; compute_targets; _ } ->
-      arithmetic_operands compute_expr @
-      List.map (fun t -> t.target) (NEL.to_list compute_targets), []
-  | IR_divide_remainder { dividend; divisor; quotient; _ } ->
-      [dividend; divisor; quotient.target], []
+  | IR_move { source; target } ->
+      [], [source; target]
+  | IR_arithmetic { operand; target; _ } ->
+      [operand; target.target], []
+  | IR_compute { compute_expr; compute_target; _ } ->
+      arithmetic_operands compute_expr @ [compute_target.target], []
+  | IR_evaluate_decimal { evaluated; _ } ->
+      arithmetic_operands evaluated, []
+  | IR_store_decimal { store_target; _ } ->
+      [store_target.target], []
+  | IR_divide_remainder { dividend; divisor; quotient_scale; remainder; _ } ->
+      [dividend; divisor; quotient_scale; remainder], []
   | IR_inspect { inspected; inspection } ->
       List.concat_map begin fun { inspect_region; inspect_action } ->
         List.map (function Inspect_before x | Inspect_after x -> x)
@@ -196,6 +198,8 @@ let statement_references: _ straight_statement -> _ = function
             Option.to_list t.split_count
           end split_targets @
           Option.to_list split_tallying
+  | IR_record_exception { flag; _ } ->
+      [flag], []
   | IR_accept { accept_target; accept_source } ->
       [], accept_target :: match accept_source with
         | Accept_environment name -> [name]

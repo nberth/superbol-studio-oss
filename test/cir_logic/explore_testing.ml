@@ -41,7 +41,8 @@ let () =
   Cir_logic.Error.register_loc_retrievers ();
   Cir_logic.Printer.register_printers ()
 
-let builder ~fatal_exceptions : (field, unit, unit) Cir_builder.Types.builder =
+let builder ~fatal_exceptions ~iso_remainder
+  : (field, unit, unit) Cir_builder.Types.builder =
   {
     create_record_data = begin fun record_definition ->
       Ok { record_memory = (); record_definition }
@@ -58,6 +59,7 @@ let builder ~fatal_exceptions : (field, unit, unit) Cir_builder.Types.builder =
     create_module_memory = (fun ~name:_ ~source_file:_ -> ());
     const_fields = Cir_builder.Types.CONST_TABLE.create 7;
     fatal_exceptions;
+    iso_remainder;
   }
 
 let rec describe_field: field Cir_types.field -> field = function
@@ -147,11 +149,18 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
       Ok { state with rev_trace = line :: state.rev_trace }
     end;
     move = (fun ~vm:_ _ ~into:_ state -> Ok state);
-    arithmetic = begin fun ~vm:_ _ _ ~targets:_ ~keep_on_size_error:_ state ->
-      Ok state
+    arithmetic = begin fun ~vm:_ _ _ ~target:_ ~rounded:_ ~keep_on_size_error:_
+        state -> Ok state
     end;
-    compute = (fun ~vm:_ _ ~targets:_ ~keep_on_size_error:_ state -> Ok state);
-    divide_remainder = begin fun ~vm:_ ~dividend:_ ~divisor:_ ~quotient:_
+    record_exception = (fun ~vm:_ _ ~flag:_ state -> Ok state);
+    compute = begin fun ~vm:_ _ ~target:_ ~rounded:_ ~keep_on_size_error:_
+        state -> Ok state
+    end;
+    evaluate_decimal = (fun ~vm:_ _ ~into:_ state -> Ok state);
+    store_decimal = begin fun ~vm:_ _ ~target:_ ~rounded:_ ~keep_on_size_error:_
+        state -> Ok state
+    end;
+    divide_remainder = begin fun ~vm:_ ~dividend:_ ~divisor:_ ~quotient_scale:_
         ~remainder:_ ~keep_on_size_error:_ state -> Ok state
     end;
     inspect = (fun ~vm:_ _ _ state -> Ok state);
@@ -174,8 +183,8 @@ let pp_path ppf = function
 
 let with_modules
     ?(fatal_exceptions = Cir_builder.Types.default_fatal_exceptions)
-    contents ~f =
-  let builder = builder ~fatal_exceptions in
+    ?(iso_remainder = false) contents ~f =
+  let builder = builder ~fatal_exceptions ~iso_remainder in
   Prog_typeck.typeck contents |>
   Cobol_common.Diagnostics.show_n_forget ~set_status:false ~ppf:Fmt.stdout
     ~platform:Prog_common.platform |> fun typeck_outputs ->
@@ -189,9 +198,9 @@ let with_modules
   end typeck_outputs.group ()
 
 (** Prints the trace and outcome of every execution path. *)
-let explore ?max_steps ?fatal_exceptions contents =
+let explore ?max_steps ?fatal_exceptions ?iso_remainder contents =
   let options = { Cir_logic.Main.default_run_options with max_steps } in
-  with_modules ?fatal_exceptions contents ~f:begin fun m ->
+  with_modules ?fatal_exceptions ?iso_remainder contents ~f:begin fun m ->
     let Nondet paths =
       Cir_logic.Main.run_module ~options ~vm:manager m initial_state
     in
@@ -211,4 +220,122 @@ let reenter contents =
         Pretty.out "WORKING-STORAGE initializations: %d@." ws_initializations
     | Error _ as path ->
         Pretty.out "%a@." pp_path path
+  end
+
+(* --- *)
+
+(** Compact printing of the CIR, with one line per statement. *)
+
+let rec pp_field ppf : field Cir_types.field -> unit = function
+  | Constant_field f
+  | Field_in_memory { field = Fixed_field f; _ } ->
+      Fmt.string ppf f
+  | Field_in_memory { field = Table_field c; field_info } ->
+      Fmt.pf ppf "%a(%a)"
+        pp_field (Field_in_memory { field = c.cell_first_field; field_info })
+        pp_field_ref c.cell_index_field
+
+and pp_field_ref ppf (f: _ field_reference) =
+  pp_field ppf f.field_ref
+
+let pp_data_ref ppf (d: _ data_reference) =
+  match d.data_refmod with
+  | None ->
+      pp_field ppf d.data_field
+  | Some { refmod_left; refmod_length } ->
+      Fmt.pf ppf "%a(%a:%a)" pp_field d.data_field pp_field_ref refmod_left
+        Fmt.(option pp_field_ref) refmod_length
+
+let rec pp_expr ppf = function
+  | Arith_operand f ->
+      pp_field_ref ppf f
+  | Arith_negation e ->
+      Fmt.pf ppf "-(%a)" pp_expr e
+  | Arith_binop { left; operator; right; _ } ->
+      Fmt.pf ppf "(%a %s %a)" pp_expr left
+        (match operator with
+         | Sum -> "+" | Difference -> "-" | Product -> "*" | Quotient -> "/"
+         | Power -> "**")
+        pp_expr right
+
+let pp_target ppf { target; rounded } =
+  Fmt.pf ppf "%a%s" pp_field_ref target (if rounded then " rounded" else "")
+
+let pp_keep ppf keep =
+  if keep then Fmt.string ppf " (keep on size error)"
+
+let pp_relation ppf r =
+  Fmt.string ppf (match r with Equal -> "=" | Less -> "<" | Greater -> ">")
+
+let pp_condition ppf = function
+  | Cond_compare { left; relation; right } ->
+      Fmt.pf ppf "%a %a %a" pp_field_ref left pp_relation relation
+        pp_field_ref right
+  | Cond_numeric_compare { left; relation; right } ->
+      Fmt.pf ppf "%a %a %a" pp_expr left pp_relation relation pp_expr right
+  | Cond_class { subject; _ } ->
+      Fmt.pf ppf "class of %a" pp_field_ref subject
+  | Cond_exception_raised c ->
+      Fmt.pf ppf "raised %a" pp_exception_condition c
+
+let pp_statement ppf = function
+  | IR_move { source; target } ->
+      Fmt.pf ppf "move %a to %a" pp_data_ref source pp_data_ref target
+  | IR_arithmetic { operator; operand; target; keep_on_size_error } ->
+      let operator, preposition = match operator with
+        | Add -> "add", "to" | Subtract -> "subtract", "from"
+        | Multiply -> "multiply", "by" | Divide -> "divide", "into"
+      in
+      Fmt.pf ppf "%s %a %s %a%a" operator pp_field_ref operand preposition
+        pp_target target pp_keep keep_on_size_error
+  | IR_compute { compute_expr; compute_target; compute_keep_on_size_error } ->
+      Fmt.pf ppf "compute %a = %a%a" pp_target compute_target
+        pp_expr compute_expr pp_keep compute_keep_on_size_error
+  | IR_evaluate_decimal { evaluated; into } ->
+      Fmt.pf ppf "r%d := %a" into pp_expr evaluated
+  | IR_store_decimal { stored; store_target; store_keep_on_size_error } ->
+      Fmt.pf ppf "store r%d into %a%a" stored pp_target store_target
+        pp_keep store_keep_on_size_error
+  | IR_divide_remainder { dividend; divisor; quotient_scale; remainder;
+                          division_keep_on_size_error } ->
+      Fmt.pf ppf "remainder of %a / %a (scale of %a) into %a%a"
+        pp_field_ref dividend pp_field_ref divisor pp_field_ref quotient_scale
+        pp_field_ref remainder pp_keep division_keep_on_size_error
+  | IR_record_exception { flag; recorded } ->
+      Fmt.pf ppf "record %a in %a" pp_exception_condition recorded
+        pp_field_ref flag
+  | IR_display { data_refs; _ } ->
+      Fmt.pf ppf "display %a" Fmt.(array ~sep:sp pp_data_ref) data_refs
+  | IR_inspect _ -> Fmt.string ppf "inspect"
+  | IR_string _ -> Fmt.string ppf "string"
+  | IR_unstring _ -> Fmt.string ppf "unstring"
+  | IR_accept _ -> Fmt.string ppf "accept"
+
+let pp_terminator ppf = function
+  | IR_goto l ->
+      Fmt.pf ppf "goto %d" l
+  | IR_branch { condition; if_true; if_false } ->
+      Fmt.pf ppf "if %a then %d else %d" pp_condition condition if_true if_false
+  | IR_fatal e ->
+      Fmt.pf ppf "fatal %s" begin match e with
+        | Subscript_exception _ -> "subscript"
+        | Refmod_offset_exception _ -> "refmod offset"
+        | Refmod_length_exception _ -> "refmod length"
+        | Division_by_zero_exception -> "division by zero"
+        | Size_error_exception -> "size error"
+      end
+  | IR_stop _ | IR_goback | IR_exit_program _ ->
+      Fmt.string ppf "stop"
+  | IR_goto_depending _ | IR_perform _ | IR_perform_exit _
+  | IR_set_counter _ | IR_count_down _ ->
+      Fmt.string ppf "<control>"
+
+(** Prints the blocks of the procedure of every module. *)
+let show_cir ?fatal_exceptions ?iso_remainder contents =
+  with_modules ?fatal_exceptions ?iso_remainder contents ~f:begin fun m ->
+    Array.iteri begin fun label { block_stmts; block_term } ->
+      Pretty.out "%d:@." label;
+      Array.iter (fun s -> Pretty.out "  %a@." pp_statement ~&s) block_stmts;
+      Pretty.out "  %a@." pp_terminator ~&block_term
+    end m.module_proc.proc_blocks
   end

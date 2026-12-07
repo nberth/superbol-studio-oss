@@ -155,17 +155,24 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
     move:
       vm: 'vm -> 'f -> into: 'f -> 's -> 's evaluation_result;
 
-    arithmetic:                   (* reads all targets before storing any *)
-      vm: 'vm -> arithmetic_operator -> 'f ->
-      targets: 'f arithmetic_target NEL.t ->
+    arithmetic:                             (* [target := target op operand] *)
+      vm: 'vm -> arithmetic_operator -> 'f -> target: 'f -> rounded: bool ->
       keep_on_size_error: bool -> 's -> 's evaluation_result;
-    compute:             (* evaluates once, and stores into (target, rounded) *)
-      vm: 'vm -> 'f arithmetic_expression -> targets: ('f * bool) NEL.t ->
+    record_exception:   (* [flag := 1] if the last operation raised an exception
+                           that satisfies the condition *)
+      vm: 'vm -> exception_condition -> flag: 'f -> 's -> 's evaluation_result;
+    compute:                                         (* [target := expr] *)
+      vm: 'vm -> 'f arithmetic_expression -> target: 'f -> rounded: bool ->
       keep_on_size_error: bool -> 's -> 's evaluation_result;
-    divide_remainder:       (* evaluates [remainder] once [quotient] is stored *)
-      vm: 'vm -> dividend: 'f -> divisor: 'f -> quotient: 'f arithmetic_target ->
-      remainder: 'f field_reference -> keep_on_size_error: bool -> 's ->
+    evaluate_decimal:                                  (* [register := expr] *)
+      vm: 'vm -> 'f arithmetic_expression -> into: decimal_register -> 's ->
       's evaluation_result;
+    store_decimal:                                 (* [target := register] *)
+      vm: 'vm -> decimal_register -> target: 'f -> rounded: bool ->
+      keep_on_size_error: bool -> 's -> 's evaluation_result;
+    divide_remainder:                 (* see {!Cir_types.remainder_division} *)
+      vm: 'vm -> dividend: 'f -> divisor: 'f -> quotient_scale: 'f ->
+      remainder: 'f -> keep_on_size_error: bool -> 's -> 's evaluation_result;
     inspect:
       vm: 'vm -> 'f -> 'f inspection -> 's -> 's evaluation_result;
     string_concat:

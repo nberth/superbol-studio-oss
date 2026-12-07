@@ -1,0 +1,11 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. BREM.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 I PIC 9 VALUE 1.
+       01 T.
+          05 A PIC 9 OCCURS 5.
+       PROCEDURE DIVISION.
+           DIVIDE 2 INTO 19 GIVING I REMAINDER A(I).
+           DISPLAY "not reached".
+           STOP RUN.
