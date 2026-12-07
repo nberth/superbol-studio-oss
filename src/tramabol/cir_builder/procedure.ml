@@ -1271,4 +1271,5 @@ let translate env ~loc (procedure: Cobol_unit.Types.procedure)
     close_block ~terminator:(implicit_stop ~loc) @@
     translate_paragraphs ~section_exit:None acc paragraphs
   in
-  Ok { proc_blocks = blocks code; proc_entry }
+  Bounds.insert_checks ~builder:env.builder
+    { proc_blocks = blocks code; proc_entry }

@@ -251,8 +251,83 @@
                          }; field_initial_value = (Some "ABCDEF") }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 1; if_false = 2}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 1; if_false = 3}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 4; if_false = 5}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                 };
+               max = 6})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 4; if_false = 6}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -307,8 +382,120 @@
                          }; field_initial_value = None }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 7; if_false = 8}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 7; if_false = 9}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 10; if_false = 11}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 10; if_false = 12}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 13; if_false = 14}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 13; if_false = 15}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1058,8 +1245,46 @@
                          }; field_initial_value = (Some "ABCDEF") }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 1; if_false = 2}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 2})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 1; if_false = 3}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1106,8 +1331,83 @@
                          }; field_initial_value = None }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 4; if_false = 5}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 2})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 4; if_false = 6}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 7; if_false = 8}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 7; if_false = 9}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1141,8 +1441,83 @@
                          }; field_initial_value = None }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 10; if_false = 11}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               max = 2})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 10; if_false = 12}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 13; if_false = 14}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 13; if_false = 15}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1176,8 +1551,46 @@
                          }; field_initial_value = None }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 16; if_false = 17}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 16; if_false = 18}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1205,8 +1618,46 @@
                          }; field_initial_value = None }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 19; if_false = 20}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 19; if_false = 21}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1234,8 +1685,120 @@
                          }; field_initial_value = None }};
                      data_ref_loc = <opaque>; data_refmod = None }
                    |];
-                 advancing = true; display_target = Display_upon_sysout });
-            (IR_display
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 22; if_false = 23}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 1})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 22; if_false = 24}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 25; if_false = 26}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                 };
+               max = 1})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 25; if_false = 27}
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Less;
+              right =
+              { field_ref = (Constant_field 1/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 28; if_false = 29}
+          };
+        { block_stmts = [||];
+          block_term =
+          (IR_fatal
+             Subscript_exception {
+               index =
+               { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                 };
+               max = 3})
+          };
+        { block_stmts = [||];
+          block_term =
+          IR_branch {
+            condition =
+            Cond_compare {
+              left =
+              { field_ref = (Constant_field 2/int32); field_ref_loc = <opaque>
+                };
+              relation = Greater;
+              right =
+              { field_ref = (Constant_field 3/int32); field_ref_loc = <opaque>
+                }};
+            if_true = 28; if_false = 30}
+          };
+        { block_stmts =
+          [|(IR_display
                { data_refs =
                  [|{ data_field =
                      Field_in_memory {
@@ -1464,3 +2027,29 @@ reported before execution).
   [ab1b1b1ab1b1b1]
   [ab1b5b1xb1b1y1]
   Terminated with status: 0
+  $ CHECK=0 tramabol stores.cob
+  1 100
+  2 110
+  stores.cob:15.17-15.18:
+    12              display I " " X
+    13              move 4 to I
+    14          >>IF   CHECK = 0
+    15 >            if T (I) = 1 display "KO" end-if
+  ----                    ^
+    16          >>ELSE
+    17              perform until T (I) = 1
+  Error: Index is out of bounds: got 4, expected in [1..3]
+  [1]
+  $ CHECK=1 tramabol stores.cob
+  1 100
+  2 110
+  stores.cob:17.28-17.29:
+    14          >>IF   CHECK = 0
+    15              if T (I) = 1 display "KO" end-if
+    16          >>ELSE
+    17 >            perform until T (I) = 1
+  ----                               ^
+    18                display "KO"
+    19              end-perform
+  Error: Index is out of bounds: got 4, expected in [1..3]
+  [1]

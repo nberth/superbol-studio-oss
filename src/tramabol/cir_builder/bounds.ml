@@ -1,0 +1,245 @@
+(**************************************************************************)
+(*                                                                        *)
+(*                        SuperBOL OSS Studio                             *)
+(*                                                                        *)
+(*  Copyright (c) 2026 OCamlPro SAS                                       *)
+(*                                                                        *)
+(* All rights reserved.                                                   *)
+(* This source code is licensed under the GNU Affero General Public       *)
+(* License version 3 found in the LICENSE.md file in the root directory   *)
+(* of this source tree.                                                   *)
+(*                                                                        *)
+(**************************************************************************)
+
+(** Checks of subscripts, inserted before the statements and terminators that
+    use them.
+
+    References that are evaluated after a statement has stored data are not
+    checked here, because their subscripts may depend on that data.  The VM
+    checks them when it accesses them. *)
+
+open Cobol_common.Srcloc.TYPES
+open Cir_types
+open Types
+
+open Syntax
+
+(* --- *)
+
+(** A check ends the program with [check_exception] at [check_loc] as soon as
+    one of its conditions holds. *)
+type 'f check =
+  {
+    check_conditions: 'f condition list;
+    check_exception: 'f fatal_exception;
+    check_loc: srcloc;
+  }
+
+let literal ~builder ~loc n =
+  Literal.create ~builder
+    (Cobol_data.Types.Integer_value (Z.of_int n) &@ loc)
+
+(* --- *)
+
+(** Checks for the field reference [f], in reverse order. *)
+let rec field_ref_checks ~builder ~subscripts rev_checks
+    (f: _ field_reference) =
+  field_checks ~builder ~subscripts rev_checks f.field_ref
+
+and field_checks ~builder ~subscripts rev_checks = function
+  | Constant_field _ ->
+      Ok rev_checks
+  | Field_in_memory { field; _ } ->
+      resolved_field_checks ~builder ~subscripts rev_checks field
+
+and resolved_field_checks ~builder ~subscripts rev_checks = function
+  | Fixed_field _ ->
+      Ok rev_checks
+  | Table_field { cell_first_field; cell_index_field = index;
+                  cell_index_max = max; _ } ->
+      (* Same order as the VM: the index, then the cell, then the cells that
+         contain it. *)
+      let* rev_checks =
+        field_ref_checks ~builder ~subscripts rev_checks index in
+      let* rev_checks =
+        if not subscripts then Ok rev_checks else
+          let loc = index.field_ref_loc in
+          let+ one = literal ~builder ~loc 1
+          and+ max_field = literal ~builder ~loc max in
+          { check_conditions =
+              [Cond_compare { left = index; relation = Less; right = one };
+               Cond_compare { left = index; relation = Greater;
+                              right = max_field }];
+            check_exception = Subscript_exception { index; max };
+            check_loc = loc } :: rev_checks
+      in
+      resolved_field_checks ~builder ~subscripts rev_checks cell_first_field
+
+let data_ref_checks ~builder ~subscripts rev_checks (d: _ data_reference) =
+  let* rev_checks = field_checks ~builder ~subscripts rev_checks d.data_field in
+  match d.data_refmod with
+  | None ->
+      Ok rev_checks
+  | Some { refmod_left; refmod_length } ->
+      let* rev_checks =
+        field_ref_checks ~builder ~subscripts rev_checks refmod_left in
+      match refmod_length with
+      | None -> Ok rev_checks
+      | Some l -> field_ref_checks ~builder ~subscripts rev_checks l
+
+let fold_checks ~f rev_checks l =
+  List.fold_left (fun acc x -> let* acc in f acc x) (Ok rev_checks) l
+
+let rec arithmetic_operands = function
+  | Arith_operand f -> [f]
+  | Arith_negation e -> arithmetic_operands e
+  | Arith_binop { left; right; _ } ->
+      arithmetic_operands left @ arithmetic_operands right
+
+(** Field and data references that are evaluated before the statement stores
+    any data. *)
+let statement_references: _ straight_statement -> _ = function
+  | IR_display { data_refs; _ } ->
+      [], Array.to_list data_refs
+  | IR_move { source; targets } ->
+      [], [source; NEL.hd targets]
+  | IR_arithmetic { operand; targets; _ } ->
+      [operand; (NEL.hd targets).target], []
+  | IR_compute { compute_expr; compute_targets; _ } ->
+      arithmetic_operands compute_expr @
+      List.map (fun t -> t.target) (NEL.to_list compute_targets), []
+  | IR_divide_remainder { dividend; divisor; quotient; _ } ->
+      [dividend; divisor; quotient.target], []
+  | IR_inspect { inspected; inspection } ->
+      List.concat_map begin fun { inspect_region; inspect_action } ->
+        List.map (function Inspect_before x | Inspect_after x -> x)
+          inspect_region @
+        match inspect_action with
+        | Inspect_characters x -> [x]
+        | Inspect_occurrences { pattern; data; _ } -> [pattern; data]
+        | Inspect_conversion { from; into } -> [from; into]
+      end inspection.inspect_operations, [inspected]
+  | IR_string { concat_target; concat_pointer; concat_parts } ->
+      [], concat_target :: Option.to_list concat_pointer @
+          List.concat_map begin fun { part_delimiter; part_sources } ->
+            Option.to_list part_delimiter @ part_sources
+          end concat_parts
+  | IR_unstring { split_source; split_pointer; split_delimiters;
+                  split_targets; split_tallying } ->
+      [], split_source :: Option.to_list split_pointer @
+          List.map (fun d -> d.delimiter) split_delimiters @
+          List.concat_map begin fun t ->
+            t.split_into :: Option.to_list t.split_delimiter_in @
+            Option.to_list t.split_count
+          end split_targets @
+          Option.to_list split_tallying
+  | IR_accept { accept_target; accept_source } ->
+      [], accept_target :: match accept_source with
+        | Accept_environment name -> [name]
+        | _ -> []
+
+let condition_references: _ condition -> _ = function
+  | Cond_compare { left; right; _ } ->
+      [left; right]
+  | Cond_numeric_compare { left; right; _ } ->
+      arithmetic_operands left @ arithmetic_operands right
+  | Cond_class { subject; _ } ->
+      [subject]
+  | Cond_exception_raised _ ->
+      []
+
+let terminator_references: _ terminator -> _ = function
+  | IR_branch { condition; _ } ->
+      condition_references condition, []
+  | IR_goto_depending { selector; _ } ->
+      [selector], []
+  | IR_set_counter { count; _ } ->
+      [count], []
+  | IR_stop { optional_status = Some status } ->
+      [], [status]
+  | IR_goto _ | IR_perform _ | IR_perform_exit _ | IR_count_down _
+  | IR_fatal _ | IR_stop { optional_status = None } | IR_goback
+  | IR_exit_program _ ->
+      [], []
+
+let checks ~builder ~subscripts (field_refs, data_refs) =
+  let* rev_checks =
+    fold_checks ~f:(field_ref_checks ~builder ~subscripts) [] field_refs in
+  let+ rev_checks =
+    fold_checks ~f:(data_ref_checks ~builder ~subscripts) rev_checks data_refs
+  in
+  List.rev rev_checks
+
+(* --- *)
+
+(** Blocks under construction, with labels that follow the ones of the given
+    procedure. *)
+type 'f blocks =
+  {
+    mutable next_label: label;
+    mutable rev_blocks: (label * 'f basic_block) list;
+  }
+
+let new_label blocks =
+  let label = blocks.next_label in
+  blocks.next_label <- succ label;
+  label
+
+let add_block blocks label block =
+  blocks.rev_blocks <- (label, block) :: blocks.rev_blocks
+
+(** Ends the block at [label] with [checks].  Returns the label of the block
+    that follows them. *)
+let add_checks blocks ~label ~rev_stmts checks =
+  List.fold_left begin fun (label, rev_stmts) check ->
+    let fatal_label = new_label blocks in
+    add_block blocks fatal_label
+      { block_stmts = [||];
+        block_term = IR_fatal check.check_exception &@ check.check_loc };
+    let label, rev_stmts =
+      List.fold_left begin fun (label, rev_stmts) condition ->
+        let next = new_label blocks in
+        let term = IR_branch { condition; if_true = fatal_label;
+                               if_false = next } &@ check.check_loc in
+        add_block blocks label
+          { block_stmts = Array.of_list (List.rev rev_stmts);
+            block_term = term };
+        next, []
+      end (label, rev_stmts) check.check_conditions
+    in
+    label, rev_stmts
+  end (label, rev_stmts) checks
+
+let check_block ~builder ~subscripts blocks label { block_stmts; block_term } =
+  let* label, rev_stmts =
+    Array.fold_left begin fun acc stmt ->
+      let* label, rev_stmts = acc in
+      let+ checks =
+        checks ~builder ~subscripts (statement_references ~&stmt) in
+      let label, rev_stmts = add_checks blocks ~label ~rev_stmts checks in
+      label, stmt :: rev_stmts
+    end (Ok (label, [])) block_stmts
+  in
+  let+ checks =
+    checks ~builder ~subscripts (terminator_references ~&block_term) in
+  let label, rev_stmts = add_checks blocks ~label ~rev_stmts checks in
+  add_block blocks label { block_stmts = Array.of_list (List.rev rev_stmts);
+                           block_term }
+
+(** Inserts checks of subscripts before the statements and terminators that
+    use them.  Does nothing if these checks are disabled. *)
+let insert_checks ~builder (proc: _ procedure) =
+  let subscripts = builder.fatal_exceptions (Bound Subscript_out_of_bounds) in
+  if not subscripts then Ok proc else
+    let blocks = { next_label = Array.length proc.proc_blocks;
+                   rev_blocks = [] } in
+    let+ () =
+      Array.fold_left begin fun acc (label, block) ->
+        let* () = acc in
+        check_block ~builder ~subscripts blocks label block
+      end (Ok ()) (Array.mapi (fun i b -> i, b) proc.proc_blocks)
+    in
+    let proc_blocks = Array.make blocks.next_label None in
+    List.iter (fun (label, b) -> proc_blocks.(label) <- Some b)
+      blocks.rev_blocks;
+    { proc with proc_blocks = Array.map Option.get proc_blocks }
