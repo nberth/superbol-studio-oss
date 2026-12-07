@@ -279,12 +279,12 @@ let subscript_error ~index ~max =
                               index_max = max }
 
 let refmod_offset_error ~offset ~size =
-  Invalid_refmod { what = `offset; got = offset; expected_max = size + 1 }
+  Invalid_refmod { what = `offset; got = offset; expected_max = size }
 
 (** Assumes the offset is valid. *)
 let refmod_length_error ~offset ~length ~size =
   Invalid_refmod { what = `length offset; got = length;
-                   expected_max = size - min size (offset - 1) }
+                   expected_max = size - offset + 1 }
 
 (** Operations *)
 
@@ -338,12 +338,12 @@ let rec access_data_reference ~vm (d: _ data_reference) state
 and apply_refmod ~vm f { refmod_left; refmod_length } =
   let* offset = access_int_field_ref ~vm refmod_left in
   let* data_size = field_size f in
-  if offset <= 0 || offset > data_size + 1 then
+  if offset <= 0 || offset > data_size then
     Status.runtime_error ~loc:refmod_left.field_ref_loc @@
     refmod_offset_error ~offset ~size:data_size
   else
     let data_array = CArray.of_ptr data_size @@ CobField.get_data f in
-    let result_offset = min data_size (offset - 1) in  (* may data_size be 0? *)
+    let result_offset = offset - 1 in
     let* result_size =
       match refmod_length with
       | None ->
