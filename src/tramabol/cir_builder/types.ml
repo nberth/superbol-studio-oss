@@ -137,6 +137,9 @@ type ('f, 'r, 'm) builder =
       ('f immutable_field, errors) result;
     memory_size_in_bytes:
       Cobol_data.Memory.size -> int;
+    integer_constant:
+      'f immutable_field -> int option;   (* the integer that reading the
+                                             constant gives, if known *)
 
     create_module_memory:
       name:string -> source_file:string -> 'm;

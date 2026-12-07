@@ -55,6 +55,7 @@ let builder ~fatal_exceptions : (field, unit, unit) Cir_builder.Types.builder =
       Ok (Pretty.to_string "%a" Cobol_data.Printer.pp_value ~&lit)
     end;
     memory_size_in_bytes = Cobol_data.Memory.as_bytes;
+    integer_constant = int_of_string_opt;         (* fields are printed values *)
     create_module_memory = (fun ~name:_ ~source_file:_ -> ());
     const_fields = Cir_builder.Types.CONST_TABLE.create 7;
     fatal_exceptions;

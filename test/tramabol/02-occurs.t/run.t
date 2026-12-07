@@ -1464,3 +1464,299 @@ reported before execution).
   [ab1b1b1ab1b1b1]
   [ab1b5b1xb1b1y1]
   Terminated with status: 0
+  $ CHECK=0 tramabol stores.cob
+  1 100
+  2 110
+  stores.cob:15.17-15.18:
+    12              display I " " X
+    13              move 4 to I
+    14          >>IF   CHECK = 0
+    15 >            if T (I) = 1 display "KO" end-if
+  ----                    ^
+    16          >>ELSE
+    17              perform until T (I) = 1
+  Error: Index is out of bounds: got 4, expected in [1..3]
+  [1]
+  $ CHECK=1 tramabol stores.cob
+  1 100
+  2 110
+  stores.cob:17.28-17.29:
+    14          >>IF   CHECK = 0
+    15              if T (I) = 1 display "KO" end-if
+    16          >>ELSE
+    17 >            perform until T (I) = 1
+  ----                               ^
+    18                display "KO"
+    19              end-perform
+  Error: Index is out of bounds: got 4, expected in [1..3]
+  [1]
+  $ tramabol constant.cob --show
+  { module_memory = <cob_module>; module_unit = <opaque>;
+    module_data =
+    { map = <opaque>;
+      working_storage =
+      { storage_records =
+        [{ record_memory =
+           { Types.record_data_ptr = <opaque>; record_data_size = 3 };
+           record_definition = {
+             record: G
+             storage: WORKING-STORAGE
+             item: {
+               qualname: G
+               offset: 0
+               size: 24
+               size-max: 24
+               layout: {
+                 structure
+                 fields: {
+                   table
+                   offset: 0
+                   size: 24
+                   size-max: 24
+                   range: {
+                     span: fixed-length: 3
+                   }
+                   field: {
+                     qualname: T IN G
+                     leading ranges: 1
+                     offset: 0
+                     size: 8
+                     size-max: 8
+                     layout: {
+                       elementary
+                       usage: {
+                         display
+                         category: ALPHANUMERIC(1)
+                       }
+                     }
+                   }
+                 }
+               }
+             }
+           } }
+          ];
+        storage_fields =
+        [{ access_field =
+           { fixed_field = " ";
+             fixed_field_info =
+             { field_definition = {
+                 qualname: T IN G
+                 leading ranges: 1
+                 offset: 0
+                 size: 8
+                 size-max: 8
+                 layout: {
+                   elementary
+                   usage: {
+                     display
+                     category: ALPHANUMERIC(1)
+                   }
+                 }
+               }; field_initial_value = None }
+             };
+           access_ranges = [Fixed_range {max = 3; stride = 1}] };
+          { access_field =
+            { fixed_field = "   ";
+              fixed_field_info =
+              { field_definition = {
+                  qualname: G
+                  offset: 0
+                  size: 24
+                  size-max: 24
+                  layout: {
+                    structure
+                    fields: {
+                      table
+                      offset: 0
+                      size: 24
+                      size-max: 24
+                      range: {
+                        span: fixed-length: 3
+                      }
+                      field: {
+                        qualname: T IN G
+                        leading ranges: 1
+                        offset: 0
+                        size: 8
+                        size-max: 8
+                        layout: {
+                          elementary
+                          usage: {
+                            display
+                            category: ALPHANUMERIC(1)
+                          }
+                        }
+                      }
+                    }
+                  }
+                }; field_initial_value = None }
+              };
+            access_ranges = [] }
+          ]
+        };
+      local_storage = { storage_records = []; storage_fields = [] } };
+    module_proc =
+    { proc_blocks =
+      [|{ block_stmts =
+          [|IR_move {
+              source =
+              { data_field = (Constant_field "a"); data_ref_loc = <opaque>;
+                data_refmod = None };
+              targets =
+              [{ data_field =
+                 Field_in_memory {
+                   field =
+                   (Table_field
+                      { cell_first_field = (Fixed_field " ");
+                        cell_index_field =
+                        { field_ref = (Constant_field 3/int32);
+                          field_ref_loc = <opaque> };
+                        cell_index_max = 3; cell_stride = 1 });
+                   field_info =
+                   { field_definition = {
+                       qualname: T IN G
+                       leading ranges: 1
+                       offset: 0
+                       size: 8
+                       size-max: 8
+                       layout: {
+                         elementary
+                         usage: {
+                           display
+                           category: ALPHANUMERIC(1)
+                         }
+                       }
+                     }; field_initial_value = None }};
+                 data_ref_loc = <opaque>; data_refmod = None }]};
+            IR_move {
+              source =
+              { data_field = (Constant_field " "); data_ref_loc = <opaque>;
+                data_refmod = None };
+              targets =
+              [{ data_field =
+                 Field_in_memory {
+                   field =
+                   (Table_field
+                      { cell_first_field = (Fixed_field " ");
+                        cell_index_field =
+                        { field_ref = (Constant_field 1/int32);
+                          field_ref_loc = <opaque> };
+                        cell_index_max = 3; cell_stride = 1 });
+                   field_info =
+                   { field_definition = {
+                       qualname: T IN G
+                       leading ranges: 1
+                       offset: 0
+                       size: 8
+                       size-max: 8
+                       layout: {
+                         elementary
+                         usage: {
+                           display
+                           category: ALPHANUMERIC(1)
+                         }
+                       }
+                     }; field_initial_value = None }};
+                 data_ref_loc = <opaque>; data_refmod = None },
+               { data_field =
+                 Field_in_memory {
+                   field =
+                   (Table_field
+                      { cell_first_field = (Fixed_field " ");
+                        cell_index_field =
+                        { field_ref = (Constant_field 2/int32);
+                          field_ref_loc = <opaque> };
+                        cell_index_max = 3; cell_stride = 1 });
+                   field_info =
+                   { field_definition = {
+                       qualname: T IN G
+                       leading ranges: 1
+                       offset: 0
+                       size: 8
+                       size-max: 8
+                       layout: {
+                         elementary
+                         usage: {
+                           display
+                           category: ALPHANUMERIC(1)
+                         }
+                       }
+                     }; field_initial_value = None }};
+                 data_ref_loc = <opaque>; data_refmod = None },
+               { data_field =
+                 Field_in_memory {
+                   field =
+                   (Table_field
+                      { cell_first_field = (Fixed_field " ");
+                        cell_index_field =
+                        { field_ref = (Constant_field 3/int32);
+                          field_ref_loc = <opaque> };
+                        cell_index_max = 3; cell_stride = 1 });
+                   field_info =
+                   { field_definition = {
+                       qualname: T IN G
+                       leading ranges: 1
+                       offset: 0
+                       size: 8
+                       size-max: 8
+                       layout: {
+                         elementary
+                         usage: {
+                           display
+                           category: ALPHANUMERIC(1)
+                         }
+                       }
+                     }; field_initial_value = None }};
+                 data_ref_loc = <opaque>; data_refmod = None }]};
+            (IR_display
+               { data_refs =
+                 [|{ data_field = (Constant_field "[");
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field =
+                     Field_in_memory {field = (Fixed_field "   ");
+                       field_info =
+                       { field_definition = {
+                           qualname: G
+                           offset: 0
+                           size: 24
+                           size-max: 24
+                           layout: {
+                             structure
+                             fields: {
+                               table
+                               offset: 0
+                               size: 24
+                               size-max: 24
+                               range: {
+                                 span: fixed-length: 3
+                               }
+                               field: {
+                                 qualname: T IN G
+                                 leading ranges: 1
+                                 offset: 0
+                                 size: 8
+                                 size-max: 8
+                                 layout: {
+                                   elementary
+                                   usage: {
+                                     display
+                                     category: ALPHANUMERIC(1)
+                                   }
+                                 }
+                               }
+                             }
+                           }
+                         }; field_initial_value = None }};
+                     data_ref_loc = <opaque>; data_refmod = None };
+                   { data_field = (Constant_field "]");
+                     data_ref_loc = <opaque>; data_refmod = None }
+                   |];
+                 advancing = true; display_target = Display_upon_sysout })
+            |];
+          block_term = IR_stop {optional_status = None} }
+        |];
+      proc_entry = 0 }
+    }
+  $ tramabol constant.cob
+  [   ]
+  Terminated with status: 0

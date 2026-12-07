@@ -19,6 +19,7 @@ let builder ~options : builder =
     create_field_from_definition = Field.from_definition;
     create_field_from_literal_value = Field.from_literal_value ~options;
     memory_size_in_bytes = Field.memory_bytes;
+    integer_constant = (fun f -> Result.to_option (Field.as_int f));
 
     create_module_memory = Module.create;
 

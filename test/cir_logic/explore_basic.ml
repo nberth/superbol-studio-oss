@@ -137,6 +137,41 @@ let%expect_test "reentry" =
   |};
   [%expect {| WORKING-STORAGE initializations: 1 |}]
 
+let%expect_test "subscript-checks" =
+  Explore_testing.explore {|
+       program-id. prog.
+       data division.
+       working-storage section.
+       77 I             PIC 9.
+       01 X.
+          02 T          PIC X OCCURS 3.
+       procedure division.
+           display T (I)
+           display "end".
+  |};
+  [%expect {|
+    prog.cob:9.22-9.23:
+       6          01 X.
+       7             02 T          PIC X OCCURS 3.
+       8          procedure division.
+       9 >            display T (I)
+    ----                         ^
+      10              display "end".
+      11
+    Error: Bound error: subscript out of bounds
+
+    prog.cob:9.22-9.23:
+       6          01 X.
+       7             02 T          PIC X OCCURS 3.
+       8          procedure division.
+       9 >            display T (I)
+    ----                         ^
+      10              display "end".
+      11
+    Error: Bound error: subscript out of bounds
+
+    T IN X, "end" (status 0) |}]
+
 let%expect_test "zero-divide-checks" =
   Explore_testing.explore {|
        program-id. prog.
