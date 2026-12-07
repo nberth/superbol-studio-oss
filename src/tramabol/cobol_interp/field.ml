@@ -288,26 +288,42 @@ let refmod_length_error ~offset ~length ~size =
 
 (** Operations *)
 
-let rec access_field ~vm : cob_field_handle -> (cob_field, _) result = function
+(** Checks of subscripts and reference modifications that the VM does itself.
+    These are the ones that the CIR builder does not insert before the
+    statements that access fields (see {!Cir_builder.Bounds}). *)
+type bound_checks =
+  {
+    check_subscripts: bool;
+    check_refmods: bool;
+  }
+
+let bound_checks ~fatal_exceptions =
+  {
+    check_subscripts = not (fatal_exceptions (Bound Subscript_out_of_bounds));
+    check_refmods = not (fatal_exceptions (Bound Invalid_refmod));
+  }
+
+let rec access_field ~checks : cob_field_handle -> (cob_field, _) result =
+  function
   | Constant_field f ->
       Ok f
   | Field_in_memory f ->
-      access_resolved_field ~vm f.field
+      access_resolved_field ~checks f.field
 
-and access_resolved_field ~vm : cob_field resolved_field -> _ = function
+and access_resolved_field ~checks : cob_field resolved_field -> _ = function
   | Fixed_field f ->
       Ok f
   | Table_field c ->
-      access_table_cell ~vm c
+      access_table_cell ~checks c
 
-and access_table_cell ~vm (c: cob_field resolved_table_cell) =
-  let* i = access_int_field_ref ~vm c.cell_index_field in
-  if i <= 0 || i > c.cell_index_max
+and access_table_cell ~checks (c: cob_field resolved_table_cell) =
+  let* i = access_int_field_ref ~checks c.cell_index_field in
+  if checks.check_subscripts && (i <= 0 || i > c.cell_index_max)
   then
     Status.runtime_error ~loc:c.cell_index_field.field_ref_loc @@
     subscript_error ~index:i ~max:c.cell_index_max
   else
-    let* r = access_resolved_field ~vm c.cell_first_field in
+    let* r = access_resolved_field ~checks c.cell_first_field in
     let data = CobField.get_data r
     and attr = CobField.get_attr r
     and size = CobField.get_size r in
@@ -317,28 +333,28 @@ and access_table_cell ~vm (c: cob_field resolved_table_cell) =
     (* TODO: clone of a field? *)
     Ok (CobField.create ~attr ~size ~data:(CPtr.add data offset))
 
-and access_int_field_ref ~vm f =
-  access_field ~vm f.field_ref >>= as_int ~loc:f.field_ref_loc
+and access_int_field_ref ~checks f =
+  access_field ~checks f.field_ref >>= as_int ~loc:f.field_ref_loc
 
-let access_field_reference ~vm (f: _ field_reference) state
+let access_field_reference ~checks ~vm:_ (f: _ field_reference) state
   : (state * cob_field, _) result =
-  let* f = access_field ~vm f.field_ref in
+  let* f = access_field ~checks f.field_ref in
   Ok (state, f)
 
-let rec access_data_reference ~vm (d: _ data_reference) state
+let rec access_data_reference ~checks ~vm:_ (d: _ data_reference) state
   : (state * cob_field, _) result =
-  let* f = access_field ~vm d.data_field in
+  let* f = access_field ~checks d.data_field in
   match d.data_refmod with
   | None ->
       Ok (state, f)
   | Some refmod ->
-      let* r = apply_refmod ~vm f refmod in
+      let* r = apply_refmod ~checks f refmod in
       Ok (state, r)
 
-and apply_refmod ~vm f { refmod_left; refmod_length } =
-  let* offset = access_int_field_ref ~vm refmod_left in
+and apply_refmod ~checks f { refmod_left; refmod_length } =
+  let* offset = access_int_field_ref ~checks refmod_left in
   let* data_size = field_size f in
-  if offset <= 0 || offset > data_size then
+  if checks.check_refmods && (offset <= 0 || offset > data_size) then
     Status.runtime_error ~loc:refmod_left.field_ref_loc @@
     refmod_offset_error ~offset ~size:data_size
   else
@@ -349,8 +365,9 @@ and apply_refmod ~vm f { refmod_left; refmod_length } =
       | None ->
           Ok (data_size - result_offset)
       | Some refmod_length ->
-          let* length = access_int_field_ref ~vm refmod_length in
-          if length <= 0 || length > data_size - result_offset then
+          let* length = access_int_field_ref ~checks refmod_length in
+          if checks.check_refmods &&
+             (length <= 0 || length > data_size - result_offset) then
             Status.runtime_error ~loc:refmod_length.field_ref_loc @@
             refmod_length_error ~offset ~length ~size:data_size
           else
@@ -397,6 +414,10 @@ let init ~vm:_ (f: cob_field_access) () : (state, _) result =
 (** Describes a fatal exception, with the current values of the data it refers
     to. *)
 let fatal_error ~vm (e: _ fatal_exception) () =
+  let access_int_field_ref ~vm (r: _ field_reference) =
+    let* (), f = Cir_logic.Main.eval_field_ref ~vm () r in
+    as_int ~loc:r.field_ref_loc f
+  in
   let+ error =
     match e with
     | Subscript_exception { index; max } ->

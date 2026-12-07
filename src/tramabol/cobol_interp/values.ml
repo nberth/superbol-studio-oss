@@ -28,7 +28,8 @@ let builder ~options : builder =
     iso_remainder = options.iso_remainder;
   }
 
-let manager : manager =
+let manager ~options : manager =
+  let checks = Field.bound_checks ~fatal_exceptions:options.fatal_exceptions in
   Cir_logic.Types.{
     mode = Det_mode;
 
@@ -38,8 +39,8 @@ let manager : manager =
     module_ws_initialization_done = Module.ws_initialization_done;
 
     init_field = Field.init;
-    field_value = Field.access_field_reference;
-    data_value = Field.access_data_reference;
+    field_value = Field.access_field_reference ~checks;
+    data_value = Field.access_data_reference ~checks;
 
     eval_condition = Eval.condition;
     fatal_error = Field.fatal_error;

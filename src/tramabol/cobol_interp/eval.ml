@@ -86,7 +86,7 @@ let exception_raised (c: exception_condition) =
 let rec arithmetic ~vm d e =
   match e with
   | Arith_operand f ->
-      let+ (), f = Field.access_field_reference ~vm f () in
+      let+ (), f = Cir_logic.Main.eval_field_ref ~vm () f in
       cob_decimal_set_field d f
   | Arith_negation e ->
       let* () = arithmetic ~vm d e in
@@ -107,8 +107,8 @@ let rec arithmetic ~vm d e =
 let condition ~vm (c: _ condition) () : (state * bool, _) result =
   match c with
   | Cond_compare { left; relation; right } ->
-      let* (), a = Field.access_field_reference ~vm left () in
-      let* (), b = Field.access_field_reference ~vm right () in
+      let* (), a = Cir_logic.Main.eval_field_ref ~vm () left in
+      let* (), b = Cir_logic.Main.eval_field_ref ~vm () right in
       Ok ((), holds relation @@ S32.to_int_unsafe @@ cob_cmp a b)
   | Cond_numeric_compare { left; relation; right } ->
       raising @@ fun () ->
@@ -120,7 +120,7 @@ let condition ~vm (c: _ condition) () : (state * bool, _) result =
         end
       end
   | Cond_class { subject; class_test = t } ->
-      let* (), f = Field.access_field_reference ~vm subject () in
+      let* (), f = Cir_logic.Main.eval_field_ref ~vm () subject in
       Ok ((), S32.(compare (class_test t f) zero) <> 0)
   | Cond_exception_raised c ->
       Ok ((), exception_raised c)
