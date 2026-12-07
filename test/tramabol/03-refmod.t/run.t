@@ -1296,24 +1296,24 @@
                                 field_ref_loc = <opaque> })
                         })
                 };
-              targets =
-              [{ data_field =
-                 Field_in_memory {field = (Fixed_field "   ");
-                   field_info =
-                   { field_definition = {
-                       qualname: Y
-                       offset: 0
-                       size: 24
-                       size-max: 24
-                       layout: {
-                         elementary
-                         usage: {
-                           display
-                           category: ALPHANUMERIC(3)
-                         }
-                       }
-                     }; field_initial_value = None }};
-                 data_ref_loc = <opaque>; data_refmod = None }]};
+              target =
+              { data_field =
+                Field_in_memory {field = (Fixed_field "   ");
+                  field_info =
+                  { field_definition = {
+                      qualname: Y
+                      offset: 0
+                      size: 24
+                      size-max: 24
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category: ALPHANUMERIC(3)
+                        }
+                      }
+                    }; field_initial_value = None }};
+                data_ref_loc = <opaque>; data_refmod = None }};
             (IR_display
                { data_refs =
                  [|{ data_field =

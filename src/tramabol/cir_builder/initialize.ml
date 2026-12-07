@@ -182,12 +182,11 @@ let translate_item env ~loc ~stmt (i: ident) =
                       data_refmod = None }
                   end occurrences
                 in
-                match targets with
-                | [] ->
-                    Ok rev_moves
-                | _ ->
-                    let targets = NEL.of_list targets in
-                    Ok ((IR_move { source; targets } &@ loc) :: rev_moves)
+                (* INITIALIZE behaves as a series of separate MOVEs, so the
+                   source is evaluated again for every target. *)
+                Ok (List.rev_map begin fun target ->
+                    IR_move { source; target } &@ loc
+                  end targets @ rev_moves)
       end (Ok []) (elementary_items def)
   | _ ->
       error unsupported

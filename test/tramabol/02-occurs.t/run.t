@@ -1602,112 +1602,122 @@ reported before execution).
               source =
               { data_field = (Constant_field "a"); data_ref_loc = <opaque>;
                 data_refmod = None };
-              targets =
-              [{ data_field =
-                 Field_in_memory {
-                   field =
-                   (Table_field
-                      { cell_first_field = (Fixed_field " ");
-                        cell_index_field =
-                        { field_ref = (Constant_field 3/int32);
-                          field_ref_loc = <opaque> };
-                        cell_index_max = 3; cell_stride = 1 });
-                   field_info =
-                   { field_definition = {
-                       qualname: T IN G
-                       leading ranges: 1
-                       offset: 0
-                       size: 8
-                       size-max: 8
-                       layout: {
-                         elementary
-                         usage: {
-                           display
-                           category: ALPHANUMERIC(1)
-                         }
-                       }
-                     }; field_initial_value = None }};
-                 data_ref_loc = <opaque>; data_refmod = None }]};
+              target =
+              { data_field =
+                Field_in_memory {
+                  field =
+                  (Table_field
+                     { cell_first_field = (Fixed_field " ");
+                       cell_index_field =
+                       { field_ref = (Constant_field 3/int32);
+                         field_ref_loc = <opaque> };
+                       cell_index_max = 3; cell_stride = 1 });
+                  field_info =
+                  { field_definition = {
+                      qualname: T IN G
+                      leading ranges: 1
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category: ALPHANUMERIC(1)
+                        }
+                      }
+                    }; field_initial_value = None }};
+                data_ref_loc = <opaque>; data_refmod = None }};
             IR_move {
               source =
               { data_field = (Constant_field " "); data_ref_loc = <opaque>;
                 data_refmod = None };
-              targets =
-              [{ data_field =
-                 Field_in_memory {
-                   field =
-                   (Table_field
-                      { cell_first_field = (Fixed_field " ");
-                        cell_index_field =
-                        { field_ref = (Constant_field 1/int32);
-                          field_ref_loc = <opaque> };
-                        cell_index_max = 3; cell_stride = 1 });
-                   field_info =
-                   { field_definition = {
-                       qualname: T IN G
-                       leading ranges: 1
-                       offset: 0
-                       size: 8
-                       size-max: 8
-                       layout: {
-                         elementary
-                         usage: {
-                           display
-                           category: ALPHANUMERIC(1)
-                         }
-                       }
-                     }; field_initial_value = None }};
-                 data_ref_loc = <opaque>; data_refmod = None },
-               { data_field =
-                 Field_in_memory {
-                   field =
-                   (Table_field
-                      { cell_first_field = (Fixed_field " ");
-                        cell_index_field =
-                        { field_ref = (Constant_field 2/int32);
-                          field_ref_loc = <opaque> };
-                        cell_index_max = 3; cell_stride = 1 });
-                   field_info =
-                   { field_definition = {
-                       qualname: T IN G
-                       leading ranges: 1
-                       offset: 0
-                       size: 8
-                       size-max: 8
-                       layout: {
-                         elementary
-                         usage: {
-                           display
-                           category: ALPHANUMERIC(1)
-                         }
-                       }
-                     }; field_initial_value = None }};
-                 data_ref_loc = <opaque>; data_refmod = None },
-               { data_field =
-                 Field_in_memory {
-                   field =
-                   (Table_field
-                      { cell_first_field = (Fixed_field " ");
-                        cell_index_field =
-                        { field_ref = (Constant_field 3/int32);
-                          field_ref_loc = <opaque> };
-                        cell_index_max = 3; cell_stride = 1 });
-                   field_info =
-                   { field_definition = {
-                       qualname: T IN G
-                       leading ranges: 1
-                       offset: 0
-                       size: 8
-                       size-max: 8
-                       layout: {
-                         elementary
-                         usage: {
-                           display
-                           category: ALPHANUMERIC(1)
-                         }
-                       }
-                     }; field_initial_value = None }};
-                 data_ref_loc = <opaque>; data_refmod = None }]};
+              target =
+              { data_field =
+                Field_in_memory {
+                  field =
+                  (Table_field
+                     { cell_first_field = (Fixed_field " ");
+                       cell_index_field =
+                       { field_ref = (Constant_field 1/int32);
+                         field_ref_loc = <opaque> };
+                       cell_index_max = 3; cell_stride = 1 });
+                  field_info =
+                  { field_definition = {
+                      qualname: T IN G
+                      leading ranges: 1
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category: ALPHANUMERIC(1)
+                        }
+                      }
+                    }; field_initial_value = None }};
+                data_ref_loc = <opaque>; data_refmod = None }};
+            IR_move {
+              source =
+              { data_field = (Constant_field " "); data_ref_loc = <opaque>;
+                data_refmod = None };
+              target =
+              { data_field =
+                Field_in_memory {
+                  field =
+                  (Table_field
+                     { cell_first_field = (Fixed_field " ");
+                       cell_index_field =
+                       { field_ref = (Constant_field 2/int32);
+                         field_ref_loc = <opaque> };
+                       cell_index_max = 3; cell_stride = 1 });
+                  field_info =
+                  { field_definition = {
+                      qualname: T IN G
+                      leading ranges: 1
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category: ALPHANUMERIC(1)
+                        }
+                      }
+                    }; field_initial_value = None }};
+                data_ref_loc = <opaque>; data_refmod = None }};
+            IR_move {
+              source =
+              { data_field = (Constant_field " "); data_ref_loc = <opaque>;
+                data_refmod = None };
+              target =
+              { data_field =
+                Field_in_memory {
+                  field =
+                  (Table_field
+                     { cell_first_field = (Fixed_field " ");
+                       cell_index_field =
+                       { field_ref = (Constant_field 3/int32);
+                         field_ref_loc = <opaque> };
+                       cell_index_max = 3; cell_stride = 1 });
+                  field_info =
+                  { field_definition = {
+                      qualname: T IN G
+                      leading ranges: 1
+                      offset: 0
+                      size: 8
+                      size-max: 8
+                      layout: {
+                        elementary
+                        usage: {
+                          display
+                          category: ALPHANUMERIC(1)
+                        }
+                      }
+                    }; field_initial_value = None }};
+                data_ref_loc = <opaque>; data_refmod = None }};
             (IR_display
                { data_refs =
                  [|{ data_field = (Constant_field "[");

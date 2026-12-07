@@ -107,45 +107,71 @@ let store_options ~rounded ~keep_on_size_error =
   (if rounded then store_option COB_STORE_ROUND else 0) lor
   (if keep_on_size_error then store_option COB_STORE_KEEP_ON_OVERFLOW else 0)
 
-let arithmetic ~vm operator operand ~targets ~keep_on_size_error state =
+let arithmetic ~vm:_ operator operand ~target ~rounded ~keep_on_size_error
+    state =
   Eval.raising @@ fun () ->
-  NEL.fold_left ~f:begin fun state { target; rounded } ->
-    let* state in
-    let+ state, target = Cir_logic.Main.eval_field_ref ~vm state target in
-    let options = store_options ~rounded ~keep_on_size_error in
-    begin match operator with
-      | Add -> cob_add target operand options
-      | Subtract -> cob_sub target operand options
-      | Multiply -> cob_mul target operand options
-      | Divide -> cob_div target operand options
-    end;
-    state
-  end (Ok state) targets
+  let options = store_options ~rounded ~keep_on_size_error in
+  begin match operator with
+    | Add -> cob_add target operand options
+    | Subtract -> cob_sub target operand options
+    | Multiply -> cob_mul target operand options
+    | Divide -> cob_div target operand options
+  end;
+  Ok state
 
-let compute ~vm expression ~targets ~keep_on_size_error state =
+let record_exception ~vm:_ condition ~flag state =
+  if Eval.exception_raised condition
+  then cob_set_int flag (S32.of_int_unsafe 1);
+  Ok state
+
+let compute ~vm expression ~target ~rounded ~keep_on_size_error state =
   Eval.raising @@ fun () ->
   Eval.with_decimal begin fun d ->
     let+ () = Eval.arithmetic ~vm d expression in
-    NEL.iter targets ~f:begin fun (target, rounded) ->
-      let options = store_options ~rounded ~keep_on_size_error in
-      ignore (cob_decimal_get_field d target options : S32.t)
-    end;
+    let options = store_options ~rounded ~keep_on_size_error in
+    ignore (cob_decimal_get_field d target options : S32.t);
     state
   end
 
-(** With [options.iso_remainder], leaves the remainder unchanged when the
-    quotient has a size error and [keep_on_size_error] holds. *)
-let divide_remainder ~options ~vm ~dividend ~divisor ~quotient ~remainder
+(** Decimal registers.  They are allocated on first use and never freed,
+    because a program uses very few of them. *)
+let registers: (decimal_register, CobDecimal.t cptr) Hashtbl.t =
+  Hashtbl.create 1
+
+let register r =
+  match Hashtbl.find_opt registers r with
+  | Some d ->
+      d
+  | None ->
+      let d = CobDecimal.create () in
+      cob_decimal_init d;
+      Hashtbl.add registers r d;
+      d
+
+let evaluate_decimal ~vm expression ~into state =
+  Eval.raising @@ fun () ->
+  let+ () = Eval.arithmetic ~vm (register into) expression in
+  state
+
+(** When the register holds the result of a division by zero, libcob leaves
+    the target unchanged and raises EC-SIZE-OVERFLOW, because the exceptions
+    of the division were cleared. *)
+let store_decimal ~vm:_ r ~target ~rounded ~keep_on_size_error state =
+  Eval.raising @@ fun () ->
+  let options = store_options ~rounded ~keep_on_size_error in
+  ignore (cob_decimal_get_field (register r) target options : S32.t);
+  Ok state
+
+(** Computes the truncated quotient into [quotient_scale], as
+    [cob_div_quotient] does, then stores the remainder.  Of the exceptions of
+    the quotient, only a division by zero is kept. *)
+let divide_remainder ~vm:_ ~dividend ~divisor ~quotient_scale ~remainder
     ~keep_on_size_error state =
   Eval.raising @@ fun () ->
-  let* state, target = Cir_logic.Main.eval_field_ref ~vm state quotient.target in
-  cob_div_quotient dividend divisor target
-    (store_options ~rounded:quotient.rounded ~keep_on_size_error);
-  if keep_on_size_error && options.Types.iso_remainder &&
-     Eval.exception_raised (Size_condition Any_size_error)
-  then Ok state
-  else
-    let+ state, remainder = Cir_logic.Main.eval_field_ref ~vm state remainder in
-    cob_div_remainder remainder
-      (store_options ~rounded:false ~keep_on_size_error);
-    state
+  cob_div_quotient dividend divisor quotient_scale
+    (store_options ~rounded:false ~keep_on_size_error:false);
+  if not (Eval.exception_raised (Size_condition Division_by_zero_raised))
+  then cob_reset_exception_code ();
+  cob_div_remainder remainder
+    (store_options ~rounded:false ~keep_on_size_error);
+  Ok state

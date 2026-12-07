@@ -91,6 +91,107 @@ let%expect_test "size-error" =
     "size error" (status 0)
     "ok" (status 0) |}]
 
+let%expect_test "size-error-several-targets" =
+  (* One flag for the whole statement: two paths, not one per target. *)
+  Explore_testing.explore {|
+       program-id. prog.
+       data division.
+       working-storage section.
+       77 A             PIC 9.
+       77 B             PIC 9.
+       77 C             PIC 9.
+       procedure division.
+           add 1 to A, B, C
+             on size error display "size error"
+             not on size error display "ok".
+  |};
+  [%expect {|
+    "size error" (status 0)
+    "ok" (status 0) |}]
+
+let%expect_test "divide-several-targets-checks" =
+  (* Each target may end the program on a zero divisor, checked before the
+     division, or on a size error, checked after it. *)
+  Explore_testing.explore {|
+       program-id. prog.
+       data division.
+       working-storage section.
+       77 A             PIC 9.
+       77 B             PIC 9.
+       77 D             PIC 9.
+       procedure division.
+           divide D into A, B
+           display "end".
+  |} ~fatal_exceptions:begin function
+    | Size _ -> true
+    | e -> Cir_builder.Types.default_fatal_exceptions e
+  end;
+  [%expect{|
+    prog.cob:9.11-9.29:
+       6          77 B             PIC 9.
+       7          77 D             PIC 9.
+       8          procedure division.
+       9 >            divide D into A, B
+    ----              ^^^^^^^^^^^^^^^^^^
+      10              display "end".
+      11
+    Error: Size error: division by zero
+
+    prog.cob:9.11-9.29:
+       6          77 B             PIC 9.
+       7          77 D             PIC 9.
+       8          procedure division.
+       9 >            divide D into A, B
+    ----              ^^^^^^^^^^^^^^^^^^
+      10              display "end".
+      11
+    Error: Size error
+
+    prog.cob:9.11-9.29:
+       6          77 B             PIC 9.
+       7          77 D             PIC 9.
+       8          procedure division.
+       9 >            divide D into A, B
+    ----              ^^^^^^^^^^^^^^^^^^
+      10              display "end".
+      11
+    Error: Size error: division by zero
+
+    prog.cob:9.11-9.29:
+       6          77 B             PIC 9.
+       7          77 D             PIC 9.
+       8          procedure division.
+       9 >            divide D into A, B
+    ----              ^^^^^^^^^^^^^^^^^^
+      10              display "end".
+      11
+    Error: Size error
+
+    "end" (status 0) |}]
+
+let%expect_test "divide-remainder-iso" =
+  (* The remainder is computed unless the quotient raised.  The flag is tested
+     twice, and this VM's conditions are abstract, so it also explores the
+     infeasible path where the quotient raised and the handler is "ok". *)
+  Explore_testing.explore ~iso_remainder:true {|
+       program-id. prog.
+       data division.
+       working-storage section.
+       77 A             PIC 99.
+       77 D             PIC 9.
+       77 Q             PIC 9.
+       77 R             PIC 9.
+       procedure division.
+           divide D into A giving Q remainder R
+             on size error display "error"
+             not on size error display "ok".
+  |};
+  [%expect{|
+    "error" (status 0)
+    "ok" (status 0)
+    "error" (status 0)
+    "ok" (status 0) |}]
+
 let%expect_test "unbounded-loop" =
   Explore_testing.explore ~max_steps:12 {|
        program-id. prog.
