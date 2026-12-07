@@ -16,7 +16,9 @@
 
     Every straight statement evaluates all the references it uses before it
     stores any data (see {!Cir_types.straight_statement}), so these checks
-    cover every access. *)
+    cover every access.  A VM need not check the bounds that are checked
+    here.  When some of these checks are disabled, the VM does them
+    instead. *)
 
 open Cobol_common.Srcloc.TYPES
 open Cir_types
