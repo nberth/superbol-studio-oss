@@ -38,5 +38,7 @@
            display Y (0:1)
        >>ELIF ERROR = 6
            display Y (ZER:1)
+       >>ELIF ERROR = 7
+           display X (7:)
        >>END-IF
            stop run.

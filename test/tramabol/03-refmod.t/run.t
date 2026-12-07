@@ -680,7 +680,7 @@
                 field_ref_loc = <opaque> };
               relation = Greater;
               right =
-              { field_ref = (Constant_field 7/int32); field_ref_loc = <opaque>
+              { field_ref = (Constant_field 6/int32); field_ref_loc = <opaque>
                 }};
             if_true = 4; if_false = 6}
           };
@@ -1051,7 +1051,7 @@
   ----                         ^^
     35          >>ELIF ERROR = 4
     36              display Y (4:1)
-  Error: Invalid offset in reference modification: got -1, expected in [1..7]
+  Error: Invalid offset in reference modification: got -1, expected in [1..6]
   [1]
 
   $ ERROR=4 tramabol prog.cob
@@ -1071,16 +1071,15 @@
   123
   23
   3
-  prog.cob:36.24-36.25:
+  prog.cob:36.22-36.23:
     33          >>ELIF ERROR = 3
     34              display X (-1:1)
     35          >>ELIF ERROR = 4
     36 >            display Y (4:1)
-  ----                           ^
+  ----                         ^
     37          >>ELIF ERROR = 5
     38              display Y (0:1)
-  Error: Invalid length in reference modification: got 1, expected in
-         [1..0] when given offset is 4
+  Error: Invalid offset in reference modification: got 4, expected in [1..3]
   [1]
 
   $ ERROR=5 tramabol prog.cob
@@ -1108,7 +1107,7 @@
   ----                         ^
     39          >>ELIF ERROR = 6
     40              display Y (ZER:1)
-  Error: Invalid offset in reference modification: got 0, expected in [1..4]
+  Error: Invalid offset in reference modification: got 0, expected in [1..3]
   [1]
 
   $ ERROR=6 tramabol prog.cob
@@ -1134,9 +1133,36 @@
     39          >>ELIF ERROR = 6
     40 >            display Y (ZER:1)
   ----                         ^^^
-    41          >>END-IF
-    42              stop run.
-  Error: Invalid offset in reference modification: got 0, expected in [1..4]
+    41          >>ELIF ERROR = 7
+    42              display X (7:)
+  Error: Invalid offset in reference modification: got 0, expected in [1..3]
+  [1]
+  $ ERROR=7 tramabol prog.cob
+  AB
+  C
+  DEF
+  F
+  F
+  ABCDEF
+  CDEF
+  DEF
+  F
+  ABCDEF
+  123
+  23
+  3
+  123
+  23
+  3
+  prog.cob:42.22-42.23:
+    39          >>ELIF ERROR = 6
+    40              display Y (ZER:1)
+    41          >>ELIF ERROR = 7
+    42 >            display X (7:)
+  ----                         ^
+    43          >>END-IF
+    44              stop run.
+  Error: Invalid offset in reference modification: got 7, expected in [1..6]
   [1]
   $ tramabol variables.cob
   BC  

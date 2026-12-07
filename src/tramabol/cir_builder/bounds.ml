@@ -108,8 +108,8 @@ let field_size ~builder (f: _ field) =
       Some (builder.memory_size_in_bytes ~&def.field_size)
 
 (** Checks of a reference modification of a field of [size] bytes.  The
-    offset must be in [1..size + 1].  Then, the length must not go past the
-    end of the field. *)
+    offset must be in [1..size].  Then, the length must not go past the end
+    of the field. *)
 let refmod_checks ~builder ~size rev_checks { refmod_left = offset;
                                                refmod_length } =
   let* rev_checks = field_ref_checks ~builder rev_checks offset in
@@ -117,12 +117,12 @@ let refmod_checks ~builder ~size rev_checks { refmod_left = offset;
   let* rev_checks =
     let loc = offset.field_ref_loc in
     let+ one = literal ~builder ~loc 1
-    and+ max_offset = literal ~builder ~loc (size + 1) in
+    and+ max_offset = literal ~builder ~loc size in
     add_check rev_checks ~loc ~exn:(Refmod_offset_exception { offset; size })
       [Cond_compare { left = offset; relation = Less; right = one },
        may_be_below 1 o;
        Cond_compare { left = offset; relation = Greater; right = max_offset },
-       may_be_above (size + 1) o]
+       may_be_above size o]
   in
   match refmod_length with
   | None ->
