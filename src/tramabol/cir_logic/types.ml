@@ -130,6 +130,10 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
     data_value:
       vm: 'vm -> 'f data_reference -> 's -> ('s * 'f) evaluation_result;
 
+    fatal_error:                   (* describes the error that ends the run *)
+      vm: 'vm -> 'f fatal_exception -> 's ->
+      ('s * runtime_error) evaluation_result;
+
     eval_condition:
       vm: 'vm -> 'f condition -> 's -> ('s * 'bool) evaluation_result;
 

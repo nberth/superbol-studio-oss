@@ -41,6 +41,7 @@ let manager ~options : manager =
     data_value = Field.access_data_reference;
 
     eval_condition = Eval.condition;
+    fatal_error = Field.fatal_error;
 
     decide = Control.decide;
     decide_int_value = Control.decide_int_value;
