@@ -117,6 +117,9 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
       Ok (state, describe_field d.data_field)
     end;
     eval_condition = (fun ~vm:_ _ state -> Ok (state, ()));
+    fatal_error = begin fun ~vm:_ e state ->
+      Ok (state, Cir_logic.Error.of_fatal_exception e)
+    end;
     decide = begin fun ~vm:_ () state ->
       Ok (Nondet NEL.((state, true) :: One (state, false)))
     end;

@@ -147,18 +147,18 @@ let goto ~loc label =
 (** A check for a fatal exception.  If the preceding statement raised
     [check_condition], the program stops with [check_exception] at
     [check_loc]. *)
-type check =
+type 'f check =
   {
     check_condition: exception_condition;
-    check_exception: cobol_exception;
+    check_exception: 'f fatal_exception;
     check_loc: srcloc;
   }
 
 (** A block at [fatal_label] that stops the program with [fatal_exception]. *)
-type fatal_block =
+type 'f fatal_block =
   {
     fatal_label: label;
-    fatal_exception: cobol_exception;
+    fatal_exception: 'f fatal_exception;
     fatal_loc: srcloc;
   }
 
@@ -167,7 +167,7 @@ type fatal_block =
 let division_checks locs =
   List.map begin fun loc ->
     { check_condition = Size_condition (Division_by_zero_raised_at loc);
-      check_exception = Size Division_by_zero;
+      check_exception = Division_by_zero_exception;
       check_loc = loc }
   end locs
 
@@ -181,7 +181,7 @@ let condition_checks { builder; _ } condition =
     divides by zero. *)
 let statement_division_check ~loc =
   { check_condition = Size_condition Division_by_zero_raised;
-    check_exception = Size Division_by_zero;
+    check_exception = Division_by_zero_exception;
     check_loc = loc }
 
 (** Returns the enabled checks for a statement at [loc] that has no ON SIZE
@@ -194,7 +194,7 @@ let size_error_checks { builder; _ } ~loc division_by_zero_checks =
      else [])
     (if builder.fatal_exceptions (Size Other_size_error)
      then [{ check_condition = Size_condition Any_size_error;
-             check_exception = Size Other_size_error;
+             check_exception = Size_error_exception;
              check_loc = loc }]
      else [])
 

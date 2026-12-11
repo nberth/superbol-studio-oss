@@ -272,6 +272,20 @@ let int_value ~vm:_ f ~bounds:(lower_bound, upper_bound) state =
   let+ i = as_int f in
   state, if i >= lower_bound && i <= upper_bound then Some i else None
 
+(* Bound errors *)
+
+let subscript_error ~index ~max =
+  Table_index_out_of_bounds { index_given = index; index_min = 1;
+                              index_max = max }
+
+let refmod_offset_error ~offset ~size =
+  Invalid_refmod { what = `offset; got = offset; expected_max = size + 1 }
+
+(** Assumes the offset is valid. *)
+let refmod_length_error ~offset ~length ~size =
+  Invalid_refmod { what = `length offset; got = length;
+                   expected_max = size - min size (offset - 1) }
+
 (** Operations *)
 
 let rec access_field ~vm : cob_field_handle -> (cob_field, _) result = function
@@ -291,8 +305,7 @@ and access_table_cell ~vm (c: cob_field resolved_table_cell) =
   if i <= 0 || i > c.cell_index_max
   then
     Status.runtime_error ~loc:c.cell_index_field.field_ref_loc @@
-    Table_index_out_of_bounds { index_given = i; index_min = 1;
-                                index_max = c.cell_index_max }
+    subscript_error ~index:i ~max:c.cell_index_max
   else
     let* r = access_resolved_field ~vm c.cell_first_field in
     let data = CobField.get_data r
@@ -327,8 +340,7 @@ and apply_refmod ~vm f { refmod_left; refmod_length } =
   let* data_size = field_size f in
   if offset <= 0 || offset > data_size + 1 then
     Status.runtime_error ~loc:refmod_left.field_ref_loc @@
-    Invalid_refmod { what = `offset; got = offset;
-                     expected_max = data_size + 1 }
+    refmod_offset_error ~offset ~size:data_size
   else
     let data_array = CArray.of_ptr data_size @@ CobField.get_data f in
     let result_offset = min data_size (offset - 1) in  (* may data_size be 0? *)
@@ -338,11 +350,9 @@ and apply_refmod ~vm f { refmod_left; refmod_length } =
           Ok (data_size - result_offset)
       | Some refmod_length ->
           let* length = access_int_field_ref ~vm refmod_length in
-          let expected_max = data_size - result_offset in
-          if length <= 0 || length > expected_max then
+          if length <= 0 || length > data_size - result_offset then
             Status.runtime_error ~loc:refmod_length.field_ref_loc @@
-            Invalid_refmod { what = `length offset; got = length;
-                             expected_max }
+            refmod_length_error ~offset ~length ~size:data_size
           else
             Ok (min (data_size - result_offset) length)
     in
@@ -383,3 +393,23 @@ let init ~vm:_ (f: cob_field_access) () : (state, _) result =
             if offset > 0 then CArray.blit data_array 0 data_array offset cell_size
           end offsets;
           Ok ()
+
+(** Describes a fatal exception, with the current values of the data it refers
+    to. *)
+let fatal_error ~vm (e: _ fatal_exception) () =
+  let+ error =
+    match e with
+    | Subscript_exception { index; max } ->
+        let+ index = access_int_field_ref ~vm index in
+        subscript_error ~index ~max
+    | Refmod_offset_exception { offset; size } ->
+        let+ offset = access_int_field_ref ~vm offset in
+        refmod_offset_error ~offset ~size
+    | Refmod_length_exception { offset; length; size } ->
+        let* offset = access_int_field_ref ~vm offset in
+        let+ length = access_int_field_ref ~vm length in
+        refmod_length_error ~offset ~length ~size
+    | Division_by_zero_exception | Size_error_exception ->
+        Ok (Cir_logic.Error.of_fatal_exception e)
+  in
+  (), error

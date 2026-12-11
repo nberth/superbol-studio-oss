@@ -197,6 +197,29 @@ and size_condition =
 
 [@@deriving show { with_path = false }]
 
+(** Fatal exceptions, with the data that describes them. *)
+type 'f fatal_exception =
+  | Subscript_exception of
+      {
+        index: 'f field_reference;
+        max: int;                                    (* the minimum is 1 *)
+      }
+  | Refmod_offset_exception of
+      {
+        offset: 'f field_reference;
+        size: int;                       (* of the modified field, in bytes *)
+      }
+  | Refmod_length_exception of
+      {
+        offset: 'f field_reference;
+        length: 'f field_reference;
+        size: int;                       (* of the modified field, in bytes *)
+      }
+  | Division_by_zero_exception
+  | Size_error_exception
+
+[@@deriving show { with_path = false }]
+
 (** Atomic conditions: logical connectives are expressed with branches. *)
 type 'f condition =
   | Cond_compare of
@@ -491,7 +514,7 @@ and 'f terminator =
         if_positive: label;                 (* where to jump if positive *)
         if_zero: label;                     (* where to jump if zero already  *)
       }
-  | IR_fatal of cobol_exception             (* ends the run unit; uncatchable *)
+  | IR_fatal of 'f fatal_exception          (* ends the run unit; uncatchable *)
   | IR_stop of
       {
         optional_status: 'f data_reference option;

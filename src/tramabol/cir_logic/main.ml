@@ -295,7 +295,8 @@ let run_terminator ~options ~vm ({ stack; state } as config) term =
         Running { stack = jump stack label; state }
       end
   | IR_fatal e ->
-      runtime_error @@ Cobol_exception e
+      let* _state, error = vm.fatal_error ~vm e state in
+      runtime_error error
   | IR_goback ->
       leave_activation ~vm config
   | IR_exit_program { fallthrough } ->

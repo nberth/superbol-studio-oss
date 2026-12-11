@@ -24,6 +24,18 @@ let localize_errors ~loc =
 
 (* --- *)
 
+(** Describes a fatal exception, without the values of the data it refers
+    to. *)
+let of_fatal_exception
+  : _ Cir_types.fatal_exception -> runtime_error = function
+  | Subscript_exception _ -> Cobol_exception (Bound Subscript_out_of_bounds)
+  | Refmod_offset_exception _
+  | Refmod_length_exception _ -> Cobol_exception (Bound Invalid_refmod)
+  | Division_by_zero_exception -> Cobol_exception (Size Division_by_zero)
+  | Size_error_exception -> Cobol_exception (Size Other_size_error)
+
+(* --- *)
+
 let loc_retriever_for_extended_type () =
   let l = ref [] in
   (fun (g: _ -> Cobol_common.Srcloc.TYPES.srcloc option) -> l := g :: !l),
