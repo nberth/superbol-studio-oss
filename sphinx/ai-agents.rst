@@ -13,7 +13,8 @@ COBOL programs, from what its LSP server knows of them:
 * **control flow** between the paragraphs and sections of a program;
 * **references**: where a data item, paragraph, or section of a program is
   defined and used, including in the copybooks it includes, with the section,
-  PICTURE, USAGE, size, and position of data items;
+  PICTURE, USAGE, size, and position of data items; for items defined in
+  copybooks, also their uses in the other programs that include them;
 * **copybook users**: the programs that include a copybook, or the copybooks
   that a program includes;
 * **callers**: the programs that call a program, and those it calls.

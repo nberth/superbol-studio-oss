@@ -345,7 +345,10 @@ let%expect_test "references" =
     Used on 2 lines:
     refs.cob:17: DISPLAY WS-COUNT
     Of which in copybooks, that other programs may include as well, so that changing these lines may affect them:
-    BUMP.cpy:1: ADD 1 TO WS-COUNT. |}];
+    BUMP.cpy:1: ADD 1 TO WS-COUNT.
+
+    It is defined in copybook COUNTERS.cpy, that no other analyzed program includes.
+    Covers all 1 COBOL program of the workspace (copybooks are covered through the programs that include them). |}];
   let server = refs server "BUMP-PARA" in
   [%expect {|
     ### superbol_cobol_references
@@ -536,9 +539,18 @@ let%expect_test "links between files" =
                 common f)) [main; sub];
   let server =
     Lsp_caching.server ~workspace_folders:[Lsp.Uri.of_path projdir] () in
+  (* Only tool outputs are shown, without the messages of the server (whose
+     cache is verbose here). *)
   let call ?open_files server name arguments =
     ignore [%expect.output];
-    call ?open_files server name arguments
+    let server = call ?open_files server name arguments in
+    let output = [%expect.output] in
+    let tool_output =
+      let start = Str.search_forward (Str.regexp_string "### ") output 0 in
+      String.sub output start (String.length output - start)
+    in
+    print_string tool_output;
+    server
   in
   let server = call server "superbol_cobol_copybook_users"
       [file projdir "REC.cpy"] in
@@ -610,6 +622,58 @@ let%expect_test "links between files" =
     Dynamic CALLs, whose target is only known at run time, so that they may call it as well:
     main.cob:10: CALL WS-PROG USING CUST-REC  (in program MAINPROG; name held in WS-PROG)
     Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  (* Items defined in a copybook, used in the programs that include it. *)
+  let server = Lsp_caching.open_doc server ~projdir "main.cob" in
+  let server = call server "superbol_cobol_references"
+      [file projdir "main.cob"; "name", `String "CUST-REC"] in
+  [%expect {|
+    ### superbol_cobol_references
+    Data item CUST-REC, in program MAINPROG (lines are 1-based).
+    Definition:
+    REC.cpy:1: 01 CUST-REC.
+    Description:
+    - In WORKING-STORAGE SECTION
+    - Group of 1 subfield
+    - 4 bytes
+    Used on 2 lines:
+    main.cob:9: CALL "SUB" USING CUST-REC
+    main.cob:10: CALL WS-PROG USING CUST-REC
+    Uses of its subordinate items are not included: look them up by name (see `cobolOutline` for their names).
+
+    It is defined in copybook REC.cpy, that 1 other analyzed program includes.
+
+    In program SUB (sub.cob), as CUST-REC:
+    Used on 1 line:
+    sub.cob:7: PROCEDURE DIVISION USING CUST-REC.
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let server = call server "superbol_cobol_references"
+      [file projdir "main.cob"; "name", `String "CUST-ID";
+       "maxPrograms", `Int 0] in
+  [%expect {|
+    ### superbol_cobol_references
+    Data item CUST-ID IN CUST-REC, in program MAINPROG (lines are 1-based).
+    Definition:
+    REC.cpy:2: 05 CUST-ID PIC 9(4).
+    Description:
+    - In WORKING-STORAGE SECTION
+    - PIC 9(4) USAGE DISPLAY
+    - 4 bytes at position 1 in `CUST-REC`
+    No uses.
+
+    It is defined in copybook REC.cpy, that 1 other analyzed program includes.
+
+    Not looked at, beyond `maxPrograms` (0): sub.cob.
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  (* Where called programs are defined. *)
+  let server = call server "superbol_cobol_control_flow"
+      [file projdir "main.cob"] in
+  [%expect {|
+    ### superbol_cobol_control_flow
+    Control flow graph of MAINPROG in main.cob.  For each node (paragraph, section, or entry point): the nodes it performs (PERFORM), goes to (GO TO), and falls through to (continuing with the next node in sequence); lines are 1-based.
+    CALL WS-PROG: no successor (returns to its performer, or ends the run)
+    CALL "SUB" (defined in sub.cob): no successor (returns to its performer, or ends the run)
+    CALL "SUB-ALT" (defined in sub.cob): no successor (returns to its performer, or ends the run)
+    Entry paragraph [L9-12]: performs CALL WS-PROG, CALL "SUB" (defined in sub.cob), CALL "SUB-ALT" (defined in sub.cob) |}];
   (* A copybook that no program includes. *)
   ignore (write "UNUSED.cpy" "       01 U PIC X.\n");
   let server = Lsp_caching.open_doc server ~projdir "UNUSED.cpy" in

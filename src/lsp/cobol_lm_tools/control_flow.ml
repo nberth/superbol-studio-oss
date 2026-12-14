@@ -18,15 +18,26 @@ open Cobol_lsp
 open Lm_tools_types
 open Tool
 
-let render_cfg ~name ~path ~filename cfg =
+(** [render_cfg ~name ~path ~filename ~program_file cfg] renders [cfg];
+    [program_file p] tells where the program [p] that a CALL names is defined,
+    if known. *)
+let render_cfg ~name ~path ~filename ~program_file cfg =
   let open Cobol_cfg.Types in
   (* The CFG builder escapes double quotes in the names of CALL and ENTRY
      nodes, for its DOT and JSON outputs: undo it here. *)
   let unescape = Str.global_replace (Str.regexp_string {|\"|}) {|"|} in
+  let call_regexp = Str.regexp {|^CALL "\([^"]*\)"$|} in
   let node_name n =
     match n.typ with
     | Normal (_, name) | Split name -> name
-    | External name | Entry (`Statement name | `Section name) -> unescape name
+    | External name ->
+        let name = unescape name in
+        if Str.string_match call_regexp name 0
+        then match program_file (Str.matched_group 1 name) with
+          | Some file -> Fmt.str "%s (defined in %s)" name file
+          | None -> name
+        else name
+    | Entry (`Statement name | `Section name) -> unescape name
     | Collapsed names -> String.concat ", " (NEL.to_list names)
     | Entry `Point -> "Entry point"
     | Entry `Paragraph -> "Entry paragraph"
@@ -105,7 +116,21 @@ let control_flow env args =
       ~options:(Cfg.cfg_options_of_json [])
   in
   let filename = Utils.path_of_uri (Document.uri doc) in
-  render_cfg ~name ~path ~filename cfg ^
+  (* Where called programs are, from the links of analyzed files. *)
+  let program_file =
+    let entries = lazy begin
+      List.concat_map (fun (file, (l: Workspace_links.t)) ->
+          List.map (fun (e: Workspace_links.entry) ->
+              String.uppercase_ascii e.entry_name,
+              display_path registry (Lsp.Uri.of_path file))
+            (Array.to_list l.entries))
+        (Server.workspace_links registry)
+    end in
+    fun p ->
+      List.assoc_opt (String.uppercase_ascii (String.trim p))
+        (Lazy.force entries)
+  in
+  render_cfg ~name ~path ~filename ~program_file cfg ^
   match List.filter (( <> ) name) names with
   | [] ->
       ""
