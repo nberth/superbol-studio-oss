@@ -718,6 +718,53 @@
         ]
       },
       {
+        "name": "superbol_cobol_copybook_users",
+        "displayName": "COBOL Copybook Users",
+        "modelDescription": "For a COBOL copybook, list the programs of the workspace that include it, directly or through another copybook, with the 1-based line and text of the COPY directive in each program.  Use it before changing a copybook, e.g. a record layout, to know which programs the change affects.  For a program, list the copybooks it includes, in order, with the file each COPY directive resolves to, or the ones that are missing.  Only programs that are open or that SuperBOL has already analyzed are covered; the output tells how many of the programs of the workspace that is.",
+        "userDescription": "Programs that include a COBOL copybook, or the copybooks that a program includes.",
+        "toolReferenceName": "cobolCopybookUsers",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(file-symlink-file)",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Absolute path of the COBOL source file. Defaults to the file shown in the active editor."
+            }
+          }
+        },
+        "tags": [
+          "cobol",
+          "superbol"
+        ]
+      },
+      {
+        "name": "superbol_cobol_callers",
+        "displayName": "COBOL Callers",
+        "modelDescription": "For a COBOL program (or ENTRY point) name, give where it is defined, the CALL statements of the workspace that call it with a literal name, the dynamic CALLs (on an identifier) that may call it at run time, and the programs that it calls itself, each with its 1-based line and text.  Use it before changing the interface of a program (its PROCEDURE DIVISION USING and LINKAGE SECTION), to know which callers the change affects.  Only programs that are open or that SuperBOL has already analyzed are covered; the output tells how many of the programs of the workspace that is.",
+        "userDescription": "Programs that call a COBOL program, and the programs it calls.",
+        "toolReferenceName": "cobolCallers",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(call-incoming)",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "program": {
+              "type": "string",
+              "description": "Name of the program (its PROGRAM-ID), or of an ENTRY point, as CALL statements give it."
+            }
+          },
+          "required": [
+            "program"
+          ]
+        },
+        "tags": [
+          "cobol",
+          "superbol"
+        ]
+      },
+      {
         "name": "superbol_cobol_control_flow",
         "displayName": "COBOL Control Flow",
         "modelDescription": "Get the control flow graph of a COBOL program, or of one of its sections, between paragraphs and sections: for each one, which paragraphs or sections it PERFORMs, which it reaches with GO TO, and which it falls through to, with 1-based line ranges.  Use it to understand the overall logic of a program, or what may run before or after a given paragraph, without reading every statement.  When a file holds several programs, or to get the graph of one section, the tool lists the graph names that `name` accepts.",

@@ -25,6 +25,8 @@ let diagnostics_tool_name = "superbol_cobol_diagnostics"
 let project_settings_tool_name = "superbol_cobol_project_settings"
 let control_flow_tool_name = "superbol_cobol_control_flow"
 let references_tool_name = "superbol_cobol_references"
+let copybook_users_tool_name = "superbol_cobol_copybook_users"
+let callers_tool_name = "superbol_cobol_callers"
 
 let file_path_field = "filePath"
 
@@ -180,6 +182,14 @@ let builtin_tools : tool list =
            | Some name -> Printf.sprintf "Finding the uses of %s in %s" name
                             (file_or_editor i)
            | None -> "Finding COBOL references") };
+    { name = copybook_users_tool_name; file = Open_file;
+      invocation_message =
+        (fun i -> "Finding the copybook users of " ^ file_or_editor i) };
+    { name = callers_tool_name; file = No_file;
+      invocation_message =
+        (fun i -> match input_string "program" i with
+           | Some p -> Printf.sprintf "Finding the callers of %s" p
+           | None -> "Finding COBOL callers") };
   ]
 
 let tool instance ~name ~file ~invocation_message =

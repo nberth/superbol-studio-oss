@@ -13,7 +13,10 @@ COBOL programs, from what its LSP server knows of them:
 * **control flow** between the paragraphs and sections of a program;
 * **references**: where a data item, paragraph, or section of a program is
   defined and used, including in the copybooks it includes, with the section,
-  PICTURE, USAGE, size, and position of data items.
+  PICTURE, USAGE, size, and position of data items;
+* **copybook users**: the programs that include a copybook, or the copybooks
+  that a program includes;
+* **callers**: the programs that call a program, and those it calls.
 
 Outputs are text meant for language models: agents can use these tools instead
 of reading whole files, which COBOL programs make costly.
@@ -24,8 +27,9 @@ In Visual Studio Code
 With Visual Studio Code 1.101 or later, the extension makes the tools
 available to agents, e.g. Copilot in agent mode.  They can also be referred to
 in prompts: :code:`#cobolOutline`, :code:`#cobolSymbol`,
-:code:`#cobolProblems`, :code:`#cobolSettings`, :code:`#cobolControlFlow`, and
-:code:`#cobolReferences`.
+:code:`#cobolProblems`, :code:`#cobolSettings`, :code:`#cobolControlFlow`,
+:code:`#cobolReferences`, :code:`#cobolCopybookUsers`, and
+:code:`#cobolCallers`.
 
 Other agents: MCP server
 ------------------------
@@ -65,8 +69,8 @@ The server takes the following options:
 * :code:`--storage-directory DIR`, :code:`--no-caching`, and
   :code:`--force-syntax-diagnostics`, as for :code:`superbol-free lsp`.
 
-Symbol search and problems only cover the files whose analysis SuperBOL has
-cached: those that the Visual Studio Code extension has analyzed, or that
+Symbol search, problems, copybook users, and callers only cover the files
+whose analysis SuperBOL has cached: those that the Visual Studio Code extension has analyzed, or that
 :code:`superbol-free cache analyze --walk-project` analyzes.  For the MCP server
 to find these analyses, give it the same :code:`--storage-directory`,
 :code:`--client-settings`, and :code:`--encoding` options.  The server stores

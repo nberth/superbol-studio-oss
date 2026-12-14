@@ -83,8 +83,12 @@ type memo =
     memo_project: Lsp_project.t;
     memo_stamp: float * int;                                   (* mtime, size *)
     memo_copybook: bool;
+    memo_keys: ANALYSIS.keys option;                  (* [None] for copybooks *)
     memo_symbols: Lsp_workspace_symbols.t option;
     memo_time: float;
+    mutable memo_links: (Lsp_workspace_links.t option * float) option;
+    (* Links are only looked up when needed, and misses remembered for a while
+       as for symbols. *)
   }
 
 let symbols_memo: (string, memo) Hashtbl.t = Hashtbl.create 17
@@ -132,6 +136,9 @@ let store_document ~cache ~project ~with_semantic_tokens doc =
           ignore @@ CACHE.supersede cache ~slot [analysis_key; lsp_key];
           Option.iter (SEMTOKS.store cache ~keys ~label:filename) semtoks;
           Lsp_workspace_symbols.store_for_analysis cache ~keys ~label:filename
+            ~filename:absolute ~fresh:(Option.is_some witnesses) analysis;
+          Lsp_workspace_links.store_for_analysis cache ~keys ~label:filename
+            ~rootdir:(Lsp_project.string_of_rootdir project.rootdir)
             ~filename:absolute ~fresh:(Option.is_some witnesses) analysis;
           (* So that a miss remembered for the file does not outlive them. *)
           Hashtbl.remove symbols_memo absolute;
@@ -297,10 +304,9 @@ let read_source_file project filename =
 (* --- Workspace symbols --- *)
 
 
-(* [lookup_symbols ~cache ~config ~resolve ~now project filename] gives
-   [Some (copybook, symbols)], where [copybook] tells whether [filename] is a
-   copybook, and [symbols] are its cached symbols, if any; or [None] if
-   [filename] cannot be read. *)
+(* [lookup_symbols ~cache ~config ~resolve ~now project filename] gives the
+   memo of [filename], that tells whether it is a copybook, and holds its cached
+   symbols, if any; or [None] if [filename] cannot be read. *)
 let lookup_symbols ~cache ~config ~resolve ~now project filename =
   let platform = Lsp_platform.record in
   match platform.stat_file filename with
@@ -310,11 +316,12 @@ let lookup_symbols ~cache ~config ~resolve ~now project filename =
   | Some { file_mtime; file_size; _ } ->
       let stamp = file_mtime, file_size in
       match Hashtbl.find_opt symbols_memo filename with
-      | Some { memo_project; memo_stamp; memo_copybook; memo_symbols; memo_time }
+      | Some ({ memo_project; memo_stamp; memo_copybook; memo_symbols;
+                memo_time; _ } as memo)
         when memo_project == project && memo_stamp = stamp &&
              (memo_copybook || Option.is_some memo_symbols ||
               now -. memo_time < miss_lifetime) ->
-          Some (memo_copybook, memo_symbols)
+          Some memo
       | _ ->
           match read_source_file project filename with
           | exception Sys_error _ ->
@@ -325,20 +332,42 @@ let lookup_symbols ~cache ~config ~resolve ~now project filename =
               let copybook =
                 ANALYSIS.detect_copybook ~platform ~filename ~contents project
               in
-              let symbols =
-                if copybook then None else
-                  let keys = ANALYSIS.document_keys config ~filename ~contents in
-                  Lsp_workspace_symbols.lookup cache ~keys ~resolve
+              let keys =
+                if copybook then None
+                else Some (ANALYSIS.document_keys config ~filename ~contents)
               in
-              Hashtbl.replace symbols_memo filename
+              let symbols =
+                Option.bind keys @@ fun keys ->
+                Lsp_workspace_symbols.lookup cache ~keys ~resolve
+              in
+              let memo =
                 { memo_project = project; memo_stamp = stamp;
-                  memo_copybook = copybook; memo_symbols = symbols;
-                  memo_time = now };
-              Some (copybook, symbols)
+                  memo_copybook = copybook; memo_keys = keys;
+                  memo_symbols = symbols; memo_time = now;
+                  memo_links = None }
+              in
+              Hashtbl.replace symbols_memo filename memo;
+              Some memo
 
-(* [Some (filename, copybook, symbols)] for each source file of [project] that
+(* Links of a file whose memo is [memo], if cached.  They are stored along with
+   symbols, so that files without symbols have no links either. *)
+let lookup_links ~cache ~resolve ~now memo =
+  match memo with
+  | { memo_symbols = None; _ } | { memo_keys = None; _ } ->
+      None
+  | { memo_links = Some (links, _); _ } when Option.is_some links ->
+      links
+  | { memo_links = Some (None, time); _ } when now -. time < miss_lifetime ->
+      None
+  | { memo_keys = Some keys; _ } ->
+      let links = Lsp_workspace_links.lookup cache ~keys ~resolve in
+      memo.memo_links <- Some (links, now);
+      links
+
+(* [Some (filename, memo, lookup_links)] for each source file of [project] that
    [except] does not hold and that can be read; see {!lookup_symbols}.  [None]
-   if the configuration of [project] is invalid. *)
+   if the configuration of [project] is invalid.  [lookup_links ()] gives the
+   cached links of the file, if any. *)
 let source_file_symbols ~params ~except project =
   let cache = cache_for ~config:params.config ~rootdir:(Lsp_project.rootdir project) in
   (* Files that are not open are analyzed without overrides (as the [languageId]
@@ -353,7 +382,9 @@ let source_file_symbols ~params ~except project =
       let now = Lsp_platform.record.now () in
       Option.some @@
       Seq.filter_map begin fun filename ->
-        Option.map (fun (copybook, symbols) -> filename, copybook, symbols) @@
+        Option.map begin fun memo ->
+          filename, memo, fun () -> lookup_links ~cache ~resolve ~now memo
+        end @@
         lookup_symbols ~cache ~config ~resolve ~now project filename
       end @@
       Seq.filter (fun filename -> not (except filename)) @@
@@ -366,8 +397,18 @@ let workspace_symbols ~params ~except project =
   | None ->
       Seq.empty
   | Some files ->
-      Seq.filter_map begin fun (filename, _, symbols) ->
-        Option.map (fun symbols -> Lsp.Uri.of_path filename, symbols) symbols
+      Seq.filter_map begin fun (filename, { memo_symbols; _ }, _) ->
+        Option.map (fun symbols -> Lsp.Uri.of_path filename, symbols)
+          memo_symbols
+      end files
+
+let workspace_links ~params ~except project =
+  match source_file_symbols ~params ~except project with
+  | None ->
+      Seq.empty
+  | Some files ->
+      Seq.filter_map begin fun (filename, _, lookup_links) ->
+        Option.map (fun links -> filename, links) (lookup_links ())
       end files
 
 type coverage =
@@ -383,10 +424,10 @@ let coverage ~params ~except project =
   | Some files ->
       Option.some @@
       Seq.fold_left begin fun ({ programs; analyzed } as acc) -> function
-        | _, true, _ -> acc
-        | _, false, symbols ->
+        | _, { memo_copybook = true; _ }, _ -> acc
+        | _, { memo_symbols; _ }, _ ->
             { programs = programs + 1;
-              analyzed = analyzed + Bool.to_int (Option.is_some symbols) }
+              analyzed = analyzed + Bool.to_int (Option.is_some memo_symbols) }
       end { programs = 0; analyzed = 0 } files
 
 (* --- Diagnostics --- *)

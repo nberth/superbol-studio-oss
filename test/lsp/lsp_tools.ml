@@ -491,6 +491,135 @@ let%expect_test "descriptions of data items" =
     No uses.
     Uses of its subordinate items are not included: look them up by name (see `cobolOutline` for their names). |}]
 
+let main_prog = {cobol|
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. MAINPROG.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY "REC".
+       01 WS-PROG        PIC X(8) VALUE "SUB".
+       PROCEDURE DIVISION.
+           CALL "SUB" USING CUST-REC
+           CALL WS-PROG USING CUST-REC
+           CALL "SUB-ALT"
+           STOP RUN.
+|cobol}
+
+let sub_prog = {cobol|
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. SUB.
+       DATA DIVISION.
+       LINKAGE SECTION.
+       COPY "OUTER".
+       PROCEDURE DIVISION USING CUST-REC.
+           CALL "MISSINGPROG"
+           GOBACK.
+       ALT-ENTRY.
+           ENTRY "SUB-ALT".
+           COPY "NOPE".
+           GOBACK.
+|cobol}
+
+let%expect_test "links between files" =
+  let projdir = Superbol_testutils.Tempdir.make_n_enter "superbol-tools" in
+  let write = Lsp_caching.write ~projdir in
+  ignore (write Lsp_caching.layout.project_config_filename "");
+  ignore (write "REC.cpy" "       01 CUST-REC.\n          05 CUST-ID PIC 9(4).\n");
+  ignore (write "OUTER.cpy" "      * Includes REC.\n       COPY \"REC\".\n");
+  let main = write "main.cob" main_prog in
+  let sub = write "sub.cob" sub_prog in
+  (* Analyzed by `superbol cache analyze', and not open. *)
+  let setup = Superbol_free_lib.Project_commands.lsp_like_setup () in
+  let common = fst (Superbol_free_lib.Common_args.get ()) () in
+  List.iter (fun f ->
+      ignore (Superbol_free_lib.Project_commands.analyze_file_for_lsp ~setup
+                common f)) [main; sub];
+  let server =
+    Lsp_caching.server ~workspace_folders:[Lsp.Uri.of_path projdir] () in
+  let call ?open_files server name arguments =
+    ignore [%expect.output];
+    call ?open_files server name arguments
+  in
+  let server = call server "superbol_cobol_copybook_users"
+      [file projdir "REC.cpy"] in
+  [%expect {|
+    ### superbol_cobol_copybook_users
+    Copybook REC.cpy is included by 2 programs (lines are 1-based; each line is the COPY in the program that brings it in):
+    main.cob:6: COPY "REC".
+    sub.cob:6: COPY "OUTER".  (through OUTER.cpy:2, which includes it)
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let server = call server "superbol_cobol_copybook_users"
+      [file projdir "OUTER.cpy"] in
+  [%expect {|
+    ### superbol_cobol_copybook_users
+    Copybook OUTER.cpy is included by 1 program (lines are 1-based; each line is the COPY in the program that brings it in):
+    sub.cob:6: COPY "OUTER".
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let server = call server "superbol_cobol_copybook_users"
+      [file projdir "sub.cob"] in
+  [%expect {|
+    ### superbol_cobol_copybook_users
+    Copybooks that sub.cob includes, in order (lines are 1-based):
+    sub.cob:6: COPY "OUTER".  -> OUTER.cpy
+    OUTER.cpy:2: COPY "REC".  -> REC.cpy
+    sub.cob:12: COPY "NOPE".  -> NOPE: not found in the copybook paths of the project (see `cobolSettings`) |}];
+  let server = call server "superbol_cobol_callers"
+      ["program", `String "sub"] in
+  [%expect {|
+    ### superbol_cobol_callers
+    Program SUB is defined in sub.cob:3.
+    Called with a literal name by (lines are 1-based):
+    main.cob:9: CALL "SUB" USING CUST-REC  (in program MAINPROG)
+    Dynamic CALLs, whose target is only known at run time, so that they may call it as well:
+    main.cob:10: CALL WS-PROG USING CUST-REC  (in program MAINPROG; name held in WS-PROG)
+    Calls that program SUB makes:
+    sub.cob:8: CALL "MISSINGPROG"  (MISSINGPROG, not among the analyzed programs)
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let server = call server "superbol_cobol_callers"
+      ["program", `String "SUB-ALT"] in
+  [%expect {|
+    ### superbol_cobol_callers
+    SUB-ALT is an entry point (ENTRY) of program SUB, in sub.cob:11.
+    Called with a literal name by (lines are 1-based):
+    main.cob:11: CALL "SUB-ALT"  (in program MAINPROG)
+    Dynamic CALLs, whose target is only known at run time, so that they may call it as well:
+    main.cob:10: CALL WS-PROG USING CUST-REC  (in program MAINPROG; name held in WS-PROG)
+    Calls that program SUB makes:
+    sub.cob:8: CALL "MISSINGPROG"  (MISSINGPROG, not among the analyzed programs)
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let server = call server "superbol_cobol_callers"
+      ["program", `String "MAINPROG"] in
+  [%expect {|
+    ### superbol_cobol_callers
+    Program MAINPROG is defined in main.cob:3.
+    No analyzed program calls MAINPROG with a literal name.
+    Dynamic CALLs, whose target is only known at run time, so that they may call it as well:
+    main.cob:10: CALL WS-PROG USING CUST-REC  (in program MAINPROG; name held in WS-PROG)
+    Calls that program MAINPROG makes:
+    main.cob:9: CALL "SUB" USING CUST-REC  (SUB, defined in sub.cob)
+    main.cob:10: CALL WS-PROG USING CUST-REC  (dynamic; name held in WS-PROG)
+    main.cob:11: CALL "SUB-ALT"  (SUB-ALT, defined in sub.cob)
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let server = call server "superbol_cobol_callers"
+      ["program", `String "MISSINGPROG"] in
+  [%expect {|
+    ### superbol_cobol_callers
+    No analyzed program or entry point is named MISSINGPROG.
+    Called with a literal name by (lines are 1-based):
+    sub.cob:8: CALL "MISSINGPROG"  (in program SUB)
+    Dynamic CALLs, whose target is only known at run time, so that they may call it as well:
+    main.cob:10: CALL WS-PROG USING CUST-REC  (in program MAINPROG; name held in WS-PROG)
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  (* A copybook that no program includes. *)
+  ignore (write "UNUSED.cpy" "       01 U PIC X.\n");
+  let server = Lsp_caching.open_doc server ~projdir "UNUSED.cpy" in
+  let _server = call server "superbol_cobol_copybook_users"
+      [file projdir "UNUSED.cpy"] in
+  [%expect {|
+    ### superbol_cobol_copybook_users
+    No analyzed COBOL program includes copybook UNUSED.cpy.
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}]
+
 let%expect_test "definitions without editor" =
   List.iter begin fun TOOLS.Types.{ name; input_schema; _ } ->
     Printf.printf "%s: %s\n" name
@@ -502,6 +631,8 @@ let%expect_test "definitions without editor" =
     superbol_cobol_diagnostics: null
     superbol_cobol_project_settings: null
     superbol_cobol_references: ["filePath","name"]
+    superbol_cobol_copybook_users: ["filePath"]
+    superbol_cobol_callers: ["program"]
     superbol_cobol_control_flow: ["filePath"] |}]
 
 (* A tool given by an extension, that greets whom it is told to. *)
@@ -544,7 +675,7 @@ let%expect_test "tools of extensions" =
   end_with_postproc [%expect.output];
   [%expect {|
     Greets someone.
-    7 tools, 6 without extensions
+    9 tools, 8 without extensions
     ### test_greet
     Hello, COBOL!
     ### test_greet (error)

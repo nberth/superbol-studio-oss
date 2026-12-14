@@ -127,13 +127,12 @@ let resolve_in_unit loc_translator qn (cu: Cobol_unit.Types.cobol_unit) refs =
 let render_references env ~doc ~loc_translator ppf
     { cu_name; kind; full_qn; definitions; description; group; uses } =
   let registry = env.registry in
-  let project = doc.Document.project in
   let source_line = source_line env in
   let main_path = display_path registry (Document.uri doc) in
   let line_of (loc: Location.t) =
     let path = display_path registry loc.uri in
     path, loc.range.start.line,
-    source_line ~project loc.uri loc.range.start.line
+    source_line loc.uri loc.range.start.line
   in
   let pp_line ppf (path, n, text) = Fmt.pf ppf "%s:%d: %s@\n" path (n + 1) text in
   Fmt.pf ppf "%s %s, in program %s (lines are 1-based).@\n"

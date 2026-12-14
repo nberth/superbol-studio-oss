@@ -30,6 +30,8 @@ let builtin_tools = [
   { definition = Project_settings.definition;
     run = Project_settings.project_settings };
   { definition = References.definition; run = References.references };
+  { definition = Links.copybook_users_definition; run = Links.copybook_users };
+  { definition = Links.callers_definition; run = Links.callers };
   { definition = Control_flow.definition; run = Control_flow.control_flow };
 ]
 

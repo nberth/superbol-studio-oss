@@ -148,7 +148,9 @@ let open_doc env uri =
     find_doc env.registry uri
   end
 
-let checked_doc env uri =
+(** [analyzed_doc env uri] is the document at [uri], with its analysis, or
+    [`Copybook] if it is a copybook. *)
+let analyzed_doc env uri =
   let registry = env.registry in
   match
     match find_doc registry uri with
@@ -159,18 +161,25 @@ let checked_doc env uri =
       fail "Unable to analyze %s." (display_path registry uri)
   | Some doc ->
       match Document.checked doc with
-      | checked -> doc, checked
+      | checked -> `Program (doc, checked)
       | exception Document.Copybook _ ->
-          fail "%s is a copybook: it is only analyzed as part of the programs \
-                that include it." (display_path registry uri)
+          `Copybook
       | exception Document.Unparseable _ ->
           fail "%s could not be parsed." (display_path registry uri)
+
+let checked_doc env uri =
+  match analyzed_doc env uri with
+  | `Program doc_n_checked ->
+      doc_n_checked
+  | `Copybook ->
+      fail "%s is a copybook: it is only analyzed as part of the programs that \
+            include it." (display_path env.registry uri)
 
 (** [source_line env] gives the text of line [n] (0-based) of the file at a
     given URI: its contents as open, or else as on disk. *)
 let source_line env =
   let files = Hashtbl.create 3 in
-  let lines_of uri project =
+  let lines_of uri =
     let path = Utils.path_of_uri uri in
     match Hashtbl.find_opt files path with
     | Some lines -> lines
@@ -180,15 +189,18 @@ let source_line env =
           | Some doc ->
               Lsp.Text_document.text doc.Document.textdoc
           | None ->
-              try Project_cache.read_source_file project path
+              try
+                match Project.SET.for_ ~uri env.registry.projects with
+                | project -> Project_cache.read_source_file project path
+                | exception Not_found -> Platform.record.read_text_file path
               with Sys_error _ -> ""
         in
         let lines = Array.of_list (String.split_on_char '\n' text) in
         Hashtbl.add files path lines;
         lines
   in
-  fun ~project uri n ->
-    let lines = lines_of uri project in
+  fun uri n ->
+    let lines = lines_of uri in
     if n < 0 || n >= Array.length lines then "" else
       let line = String.trim lines.(n) in
       if String.length line <= 160 then line

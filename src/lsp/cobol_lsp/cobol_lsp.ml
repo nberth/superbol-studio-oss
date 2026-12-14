@@ -32,6 +32,7 @@ module Project_cache = Lsp_project_cache
 module Document = Lsp_document
 module Semtoks = Lsp_semtoks
 module Workspace_symbols = Lsp_workspace_symbols
+module Workspace_links = Lsp_workspace_links
 module Document_symbol = Lsp_document_symbol
 module Cfg = Lsp_cfg
 module Position = Lsp_position
