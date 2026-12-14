@@ -56,6 +56,7 @@ let builtin_tools = [
   { definition = Problems.definition; run = Problems.diagnostics };
   { definition = Project_settings.definition;
     run = Project_settings.project_settings };
+  { definition = References.definition; run = References.references };
   { definition = Control_flow.definition; run = Control_flow.control_flow };
 ]
 

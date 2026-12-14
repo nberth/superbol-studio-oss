@@ -205,6 +205,111 @@ let%expect_test "tools on documents that are not open" =
     ### superbol_cobol_outline (error)
     There is no file __rootdir__/missing.cob. |}]
 
+let refs_prog = {cobol|
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. REFS.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 IN-REC.
+          05 TOTAL       PIC 9(5).
+       01 OUT-REC.
+          05 TOTAL       PIC 9(5).
+       COPY "COUNTERS".
+       PROCEDURE DIVISION.
+       MAIN-PARA.
+      * TOTAL and WS-COUNT in a comment.
+           MOVE 1 TO TOTAL IN IN-REC
+           MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC
+           PERFORM BUMP-PARA
+           DISPLAY WS-COUNT
+           STOP RUN.
+       BUMP-PARA.
+           COPY "BUMP".
+|cobol}
+
+let%expect_test "references" =
+  let { end_with_postproc; projdir }, server = make_lsp_project () in
+  let write name text =
+    Out_channel.with_open_bin (Filename.concat projdir name)
+      (fun oc -> output_string oc text) in
+  write "COUNTERS.cpy" "       01 WS-COUNT        PIC 9(3).\n";
+  write "BUMP.cpy" "           ADD 1 TO WS-COUNT.\n";
+  let server, _ = add_cobol_doc server ~projdir "refs.cob" refs_prog in
+  let refs ?program server name =
+    ignore [%expect.output];
+    call server "superbol_cobol_references" @@
+    [file projdir "refs.cob"; "name", `String name] @
+    Option.(to_list @@ map (fun p -> "program", `String p) program)
+  in
+  let server = refs server "TOTAL IN OUT-REC" in
+  [%expect {|
+    ### superbol_cobol_references
+    Data item TOTAL IN OUT-REC, in program REFS (lines are 1-based).
+    Definition:
+    refs.cob:9: 05 TOTAL       PIC 9(5).
+    Used on 1 line:
+    refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC |}];
+  let server = refs server "total of in-rec" ~program:"refs" in
+  [%expect {|
+    ### superbol_cobol_references
+    Data item TOTAL IN IN-REC, in program REFS (lines are 1-based).
+    Definition:
+    refs.cob:7: 05 TOTAL       PIC 9(5).
+    Used on 2 lines:
+    refs.cob:14: MOVE 1 TO TOTAL IN IN-REC
+    refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC |}];
+  let server = refs server "IN-REC" in
+  [%expect {|
+    ### superbol_cobol_references
+    Data item IN-REC, in program REFS (lines are 1-based).
+    Definition:
+    refs.cob:6: 01 IN-REC.
+    Used on 2 lines:
+    refs.cob:14: MOVE 1 TO TOTAL IN IN-REC
+    refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC |}];
+  let server = refs server "WS-COUNT" in
+  [%expect {|
+    ### superbol_cobol_references
+    Data item WS-COUNT, in program REFS (lines are 1-based).
+    Definition:
+    COUNTERS.cpy:1: 01 WS-COUNT        PIC 9(3).
+    Used on 2 lines:
+    refs.cob:17: DISPLAY WS-COUNT
+    Of which in copybooks, that other programs may include as well, so that changing these lines may affect them:
+    BUMP.cpy:1: ADD 1 TO WS-COUNT. |}];
+  let server = refs server "BUMP-PARA" in
+  [%expect {|
+    ### superbol_cobol_references
+    Paragraph BUMP-PARA, in program REFS (lines are 1-based).
+    Definition:
+    refs.cob:19: BUMP-PARA.
+    Used on 1 line:
+    refs.cob:16: PERFORM BUMP-PARA |}];
+  let server = refs server "TOTAL" in
+  [%expect {|
+    ### superbol_cobol_references (error)
+    "TOTAL" is ambiguous in program REFS; qualify it as one of:
+    - TOTAL IN OUT-REC
+    - TOTAL IN IN-REC |}];
+  let server = refs server "NOPE" in
+  [%expect {|
+    ### superbol_cobol_references (error)
+    No data item, paragraph or section named "NOPE" in refs.cob.  Use `cobolOutline` or `cobolSymbol` to find the right name. |}];
+  let server = refs server "TOTAL IN" in
+  [%expect {|
+    ### superbol_cobol_references (error)
+    Invalid name "TOTAL IN": expected a name, possibly qualified, as in `WS-AMOUNT IN WS-REC`. |}];
+  let server = refs server "TOTAL" ~program:"OTHER" in
+  [%expect {|
+    ### superbol_cobol_references (error)
+    No program "OTHER" in refs.cob; its programs are: REFS. |}];
+  let _server = call server "superbol_cobol_references"
+      [file projdir "refs.cob"] in
+  end_with_postproc [%expect.output];
+  [%expect {|
+    ### superbol_cobol_references (error)
+    No name was given. |}]
+
 let%expect_test "definitions without editor" =
   List.iter begin fun TOOLS.{ name; input_schema; _ } ->
     Printf.printf "%s: %s\n" name
@@ -215,6 +320,7 @@ let%expect_test "definitions without editor" =
     superbol_cobol_find_symbol: ["query"]
     superbol_cobol_diagnostics: null
     superbol_cobol_project_settings: null
+    superbol_cobol_references: ["filePath","name"]
     superbol_cobol_control_flow: ["filePath"] |}]
 
 (* A tool given by an extension, that greets whom it is told to. *)
@@ -257,7 +363,7 @@ let%expect_test "tools of extensions" =
   end_with_postproc [%expect.output];
   [%expect {|
     Greets someone.
-    6 tools, 5 without extensions
+    7 tools, 6 without extensions
     ### test_greet
     Hello, COBOL!
     ### test_greet (error)

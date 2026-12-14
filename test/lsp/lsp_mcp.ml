@@ -91,6 +91,7 @@ let%expect_test "mcp session" =
     tool superbol_cobol_find_symbol, requires ["query"]
     tool superbol_cobol_diagnostics, requires null
     tool superbol_cobol_project_settings, requires null
+    tool superbol_cobol_references, requires ["filePath","name"]
     tool superbol_cobol_control_flow, requires ["filePath"]
     Outline of payroll.cob (lines are 1-based; indentation shows nesting):
     PROGRAM-ID. PAYROLL  [L2-9]

@@ -10,7 +10,9 @@ COBOL programs, from what its LSP server knows of them:
   workspace, by name;
 * **problems**: errors and warnings that SuperBOL reports;
 * **project settings**: dialect, source format, and where copybooks are;
-* **control flow** between the paragraphs and sections of a program.
+* **control flow** between the paragraphs and sections of a program;
+* **references**: where a data item, paragraph, or section of a program is
+  defined and used, including in the copybooks it includes.
 
 Outputs are text meant for language models: agents can use these tools instead
 of reading whole files, which COBOL programs make costly.
@@ -21,7 +23,8 @@ In Visual Studio Code
 With Visual Studio Code 1.101 or later, the extension makes the tools
 available to agents, e.g. Copilot in agent mode.  They can also be referred to
 in prompts: :code:`#cobolOutline`, :code:`#cobolSymbol`,
-:code:`#cobolProblems`, :code:`#cobolSettings`, and :code:`#cobolControlFlow`.
+:code:`#cobolProblems`, :code:`#cobolSettings`, :code:`#cobolControlFlow`, and
+:code:`#cobolReferences`.
 
 Other agents: MCP server
 ------------------------

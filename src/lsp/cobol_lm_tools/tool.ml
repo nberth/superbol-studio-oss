@@ -171,6 +171,34 @@ let checked_doc env uri =
       | exception Document.Unparseable _ ->
           fail "%s could not be parsed." (display_path registry uri)
 
+(** [source_line env] gives the text of line [n] (0-based) of the file at a
+    given URI: its contents as open, or else as on disk. *)
+let source_line env =
+  let files = Hashtbl.create 3 in
+  let lines_of uri project =
+    let path = Utils.path_of_uri uri in
+    match Hashtbl.find_opt files path with
+    | Some lines -> lines
+    | None ->
+        let text =
+          match find_doc env.registry uri with
+          | Some doc ->
+              Lsp.Text_document.text doc.Document.textdoc
+          | None ->
+              try Project_cache.read_source_file project path
+              with Sys_error _ -> ""
+        in
+        let lines = Array.of_list (String.split_on_char '\n' text) in
+        Hashtbl.add files path lines;
+        lines
+  in
+  fun ~project uri n ->
+    let lines = lines_of uri project in
+    if n < 0 || n >= Array.length lines then "" else
+      let line = String.trim lines.(n) in
+      if String.length line <= 160 then line
+      else String.sub line 0 157 ^ "..."
+
 (* --- Definitions --- *)
 
 let schema ?(required = []) properties : Yojson.Safe.t =
@@ -191,9 +219,10 @@ let file_path_property ?default () =
   | Some default -> " Defaults to " ^ default ^ "."
 
 (* Tools on a single file default to the one of the active editor, if any. *)
-let single_file_schema ~with_editor properties =
+let single_file_schema ~with_editor ?(required = []) properties =
   if with_editor
-  then schema (file_path_property () ~default:"the file shown in the \
-                                               active editor"
-               :: properties)
-  else schema ~required:[file_path_arg] (file_path_property () :: properties)
+  then schema ~required (file_path_property () ~default:"the file shown in \
+                                                         the active editor"
+                         :: properties)
+  else schema ~required:(file_path_arg :: required)
+      (file_path_property () :: properties)
