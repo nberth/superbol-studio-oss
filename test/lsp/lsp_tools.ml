@@ -247,6 +247,10 @@ let%expect_test "references" =
     Data item TOTAL IN OUT-REC, in program REFS (lines are 1-based).
     Definition:
     refs.cob:9: 05 TOTAL       PIC 9(5).
+    Description:
+    - In WORKING-STORAGE SECTION
+    - PIC 9(5) USAGE DISPLAY
+    - 5 bytes at position 1 in `OUT-REC`
     Used on 1 line:
     refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC |}];
   let server = refs server "total of in-rec" ~program:"refs" in
@@ -255,6 +259,10 @@ let%expect_test "references" =
     Data item TOTAL IN IN-REC, in program REFS (lines are 1-based).
     Definition:
     refs.cob:7: 05 TOTAL       PIC 9(5).
+    Description:
+    - In WORKING-STORAGE SECTION
+    - PIC 9(5) USAGE DISPLAY
+    - 5 bytes at position 1 in `IN-REC`
     Used on 2 lines:
     refs.cob:14: MOVE 1 TO TOTAL IN IN-REC
     refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC |}];
@@ -264,15 +272,24 @@ let%expect_test "references" =
     Data item IN-REC, in program REFS (lines are 1-based).
     Definition:
     refs.cob:6: 01 IN-REC.
+    Description:
+    - In WORKING-STORAGE SECTION
+    - Group of 1 subfield
+    - 5 bytes
     Used on 2 lines:
     refs.cob:14: MOVE 1 TO TOTAL IN IN-REC
-    refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC |}];
+    refs.cob:15: MOVE TOTAL OF IN-REC TO TOTAL IN OUT-REC
+    Uses of its subordinate items are not included: look them up by name (see `cobolOutline` for their names). |}];
   let server = refs server "WS-COUNT" in
   [%expect {|
     ### superbol_cobol_references
     Data item WS-COUNT, in program REFS (lines are 1-based).
     Definition:
     COUNTERS.cpy:1: 01 WS-COUNT        PIC 9(3).
+    Description:
+    - In WORKING-STORAGE SECTION
+    - PIC 999 USAGE DISPLAY
+    - 3 bytes
     Used on 2 lines:
     refs.cob:17: DISPLAY WS-COUNT
     Of which in copybooks, that other programs may include as well, so that changing these lines may affect them:
@@ -309,6 +326,118 @@ let%expect_test "references" =
   [%expect {|
     ### superbol_cobol_references (error)
     No name was given. |}]
+
+let descr_prog = {cobol|
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. DESCR.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 WS-REC.
+          05 WS-CODE      PIC X(4).
+          05 WS-NUM REDEFINES WS-CODE PIC 9(4).
+          05 WS-AMOUNT    PIC S9(7)V99 COMP-3.
+          05 WS-TAB       OCCURS 10 TIMES INDEXED BY WS-IDX.
+             10 WS-ITEM   PIC X(2).
+          05 WS-STATUS    PIC X.
+             88 WS-OK     VALUE "Y".
+       LINKAGE SECTION.
+       01 LK-PARAM        PIC 9(4) COMP.
+       PROCEDURE DIVISION USING LK-PARAM.
+           MOVE WS-ITEM (1) TO WS-CODE
+           SET WS-IDX TO 1
+           IF WS-OK ADD 1 TO WS-AMOUNT END-IF
+           MOVE WS-NUM TO LK-PARAM
+           GOBACK.
+|cobol}
+
+let%expect_test "descriptions of data items" =
+  let { end_with_postproc; projdir }, server = make_lsp_project () in
+  let server, _ = add_cobol_doc server ~projdir "descr.cob" descr_prog in
+  let server =
+    List.fold_left begin fun server name ->
+      call server "superbol_cobol_references"
+        [file projdir "descr.cob"; "name", `String name]
+    end server ["WS-NUM"; "WS-AMOUNT"; "WS-ITEM"; "WS-IDX"; "WS-OK";
+                "LK-PARAM"; "WS-REC"]
+  in
+  ignore server;
+  end_with_postproc [%expect.output];
+  [%expect {|
+    {"params":{"diagnostics":[],"uri":"file://__rootdir__/descr.cob"},"method":"textDocument/publishDiagnostics","jsonrpc":"2.0"}
+    ### superbol_cobol_references
+    Data item WS-NUM IN WS-REC, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:8: 05 WS-NUM REDEFINES WS-CODE PIC 9(4).
+    Description:
+    - In WORKING-STORAGE SECTION
+    - PIC 9(4) USAGE DISPLAY
+    - Redefines `WS-CODE IN WS-REC`
+    - 4 bytes at position 1 in `WS-REC`
+    Used on 1 line:
+    descr.cob:20: MOVE WS-NUM TO LK-PARAM
+    ### superbol_cobol_references
+    Data item WS-AMOUNT IN WS-REC, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:9: 05 WS-AMOUNT    PIC S9(7)V99 COMP-3.
+    Description:
+    - In WORKING-STORAGE SECTION
+    - PIC S9(7)V99 USAGE PACKED-DECIMAL
+    - 5 bytes at position 5 in `WS-REC`
+    Used on 1 line:
+    descr.cob:19: IF WS-OK ADD 1 TO WS-AMOUNT END-IF
+    ### superbol_cobol_references
+    Data item WS-ITEM IN WS-TAB IN WS-REC, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:11: 10 WS-ITEM   PIC X(2).
+    Description:
+    - In WORKING-STORAGE SECTION
+    - OCCURS 10 TIMES
+    - PIC XX USAGE DISPLAY
+    - 2 bytes per occurrence, in table of 10×2 (=20) bytes at position 10 in `WS-REC`
+    Used on 1 line:
+    descr.cob:17: MOVE WS-ITEM (1) TO WS-CODE
+    ### superbol_cobol_references
+    Table index WS-IDX IN WS-TAB IN WS-REC, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:10: 05 WS-TAB       OCCURS 10 TIMES INDEXED BY WS-IDX.
+    Description:
+    - In WORKING-STORAGE SECTION
+    - Index of table `WS-TAB IN WS-REC`
+    - 10×2 (=20) bytes at position 10 in `WS-REC`
+    Used on 1 line:
+    descr.cob:18: SET WS-IDX TO 1
+    ### superbol_cobol_references
+    Condition-name (level 88) WS-OK IN WS-STATUS IN WS-REC, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:13: 88 WS-OK     VALUE "Y".
+    Description:
+    - In WORKING-STORAGE SECTION
+    - Condition on `WS-STATUS IN WS-REC`
+    - PIC X USAGE DISPLAY
+    - 1 byte at position 30 in `WS-REC`
+    Used on 1 line:
+    descr.cob:19: IF WS-OK ADD 1 TO WS-AMOUNT END-IF
+    ### superbol_cobol_references
+    Data item LK-PARAM, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:15: 01 LK-PARAM        PIC 9(4) COMP.
+    Description:
+    - In LINKAGE SECTION (shared with the caller of the program)
+    - PIC 9(4) USAGE BINARY
+    - 2 bytes
+    Used on 2 lines:
+    descr.cob:16: PROCEDURE DIVISION USING LK-PARAM.
+    descr.cob:20: MOVE WS-NUM TO LK-PARAM
+    ### superbol_cobol_references
+    Data item WS-REC, in program DESCR (lines are 1-based).
+    Definition:
+    descr.cob:6: 01 WS-REC.
+    Description:
+    - In WORKING-STORAGE SECTION
+    - Group of 4 subfields
+    - 30 bytes
+    No uses.
+    Uses of its subordinate items are not included: look them up by name (see `cobolOutline` for their names). |}]
 
 let%expect_test "definitions without editor" =
   List.iter begin fun TOOLS.{ name; input_schema; _ } ->
