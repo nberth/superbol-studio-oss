@@ -685,6 +685,39 @@
         ]
       },
       {
+        "name": "superbol_cobol_references",
+        "displayName": "COBOL References",
+        "modelDescription": "Find where a data item (or condition-name, renaming, table index), paragraph, or section of a COBOL program is defined and used, as resolved by the SuperBOL language server: unlike a text search, it skips comments and items of the same name in other programs or groups, and finds the uses brought in by copybooks.  Gives the fully qualified name and kind of what the name designates, and the 1-based line and text of its definition and of every line that uses it; uses of a group item include its uses as a qualifier (e.g. `X IN GROUP`).  Use it before changing or removing an item, to know what depends on it.  It only covers the program in the given file and the copybooks it includes, not other programs.  When a name is ambiguous, the tool lists the qualified names to choose from.",
+        "userDescription": "Where a data item, paragraph, or section of a COBOL program is defined and used.",
+        "toolReferenceName": "cobolReferences",
+        "canBeReferencedInPrompt": true,
+        "icon": "$(references)",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "filePath": {
+              "type": "string",
+              "description": "Absolute path of the COBOL source file. Defaults to the file shown in the active editor."
+            },
+            "name": {
+              "type": "string",
+              "description": "Name of the data item, paragraph, or section, possibly qualified as in COBOL, e.g. `WS-AMOUNT IN WS-REC`, or `PARA-1 IN SECTION-A`."
+            },
+            "program": {
+              "type": "string",
+              "description": "Name of the program (PROGRAM-ID) to search, when the file holds several.  Defaults to every program of the file."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        },
+        "tags": [
+          "cobol",
+          "superbol"
+        ]
+      },
+      {
         "name": "superbol_cobol_control_flow",
         "displayName": "COBOL Control Flow",
         "modelDescription": "Get the control flow graph of a COBOL program, or of one of its sections, between paragraphs and sections: for each one, which paragraphs or sections it PERFORMs, which it reaches with GO TO, and which it falls through to, with 1-based line ranges.  Use it to understand the overall logic of a program, or what may run before or after a given paragraph, without reading every statement.  When a file holds several programs, or to get the graph of one section, the tool lists the graph names that `name` accepts.",

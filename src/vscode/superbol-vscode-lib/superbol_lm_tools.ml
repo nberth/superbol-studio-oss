@@ -24,6 +24,7 @@ let find_symbol_tool_name = "superbol_cobol_find_symbol"
 let diagnostics_tool_name = "superbol_cobol_diagnostics"
 let project_settings_tool_name = "superbol_cobol_project_settings"
 let control_flow_tool_name = "superbol_cobol_control_flow"
+let references_tool_name = "superbol_cobol_references"
 
 let file_path_field = "filePath"
 
@@ -173,6 +174,12 @@ let builtin_tools : tool list =
                   match input_string "name" i with
                   | Some name -> name
                   | None -> file_or_editor i) };
+    { name = references_tool_name; file = Open_file;
+      invocation_message =
+        (fun i -> match input_string "name" i with
+           | Some name -> Printf.sprintf "Finding the uses of %s in %s" name
+                            (file_or_editor i)
+           | None -> "Finding COBOL references") };
   ]
 
 let tool instance ~name ~file ~invocation_message =

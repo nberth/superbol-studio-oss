@@ -35,6 +35,7 @@ module Workspace_symbols = Lsp_workspace_symbols
 module Document_symbol = Lsp_document_symbol
 module Cfg = Lsp_cfg
 module Position = Lsp_position
+module References = Lsp_references
 module Diagnostics = Lsp_diagnostics
 module Request = Lsp_request
 module Lookup = Lsp_lookup
