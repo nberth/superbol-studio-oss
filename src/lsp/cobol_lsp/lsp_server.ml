@@ -1041,6 +1041,29 @@ let workspace_symbols ({ projects; docs; params; _ } as registry) ~query ~limit 
   Seq.append (List.to_seq open_docs) cached_docs
 
 
+let workspace_coverage ({ projects; docs; params; _ } as registry) =
+  (* Open documents count as analyzed, unless they are copybooks. *)
+  let open_programs =
+    URIMap.fold begin fun _ doc n ->
+      match Lsp_document.checked doc with
+      | _ -> n + 1
+      | exception Lsp_document.Unparseable _ -> n + 1
+      | exception Lsp_document.Copybook _ -> n
+    end docs 0
+  in
+  Lsp_project.SET.fold begin fun project acc ->
+    match
+      acc,
+      Lsp_project_cache.coverage project ~params ~except:(is_open_file registry)
+    with
+    | Some acc, Some c ->
+        Some Lsp_project_cache.{ programs = acc.programs + c.programs;
+                                 analyzed = acc.analyzed + c.analyzed }
+    | _ -> None
+  end projects @@
+  Some Lsp_project_cache.{ programs = open_programs; analyzed = open_programs }
+
+
 (** {2 Miscellaneous} *)
 
 

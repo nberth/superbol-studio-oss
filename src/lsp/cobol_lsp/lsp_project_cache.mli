@@ -91,6 +91,28 @@ val workspace_symbols
   -> Lsp_project.t
   -> (Lsp.Uri.t * Lsp_workspace_symbols.t) Seq.t
 
+(** {2 Coverage} *)
+
+(** Counts of the source files of a project that are not copybooks (see
+    {!Superbol_project.Analysis.detect_copybook}), and of those among them that
+    have been analyzed. *)
+type coverage =
+  {
+    programs: int;
+    analyzed: int;                    (** whose symbols are held in the cache *)
+  }
+
+(** [coverage ~params ~except project] counts the source files of [project]
+    that are not copybooks, and those of them whose symbols are held in its
+    cache (see {!workspace_symbols}), except for files whose (absolute) name
+    satisfies [except].  Gives [None] if the configuration of [project] is
+    invalid.  Shares its memoization with {!workspace_symbols}. *)
+val coverage
+  : params: params
+  -> except: (string -> bool)
+  -> Lsp_project.t
+  -> coverage option
+
 (** {2 Diagnostics} *)
 
 (** [cached_diagnostics ~params project filenames] retrieves the diagnostics of

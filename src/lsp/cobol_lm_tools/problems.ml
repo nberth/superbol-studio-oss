@@ -69,17 +69,19 @@ let severity_name : DiagnosticSeverity.t option -> string = function
   | Some Information -> "info"
   | Some Hint | None -> "hint"
 
-let diagnostics { registry; _ } args =
+let diagnostics ({ registry; _ } as env) args =
   let all = all_diagnostics registry in
-  let scope, diags =
+  let scope, diags, with_coverage =
     match file_uri registry args with
     | None ->
-        "in the workspace", URIMap.bindings all
+        "in the workspace", URIMap.bindings all, with_coverage env
     | Some uri ->
         let uri = Diagnostics.normalize_uri uri in
         "in " ^ display_path registry uri,
-        [uri, Option.value ~default:[] (URIMap.find_opt uri all)]
+        [uri, Option.value ~default:[] (URIMap.find_opt uri all)],
+        Fun.id
   in
+  with_coverage @@
   let diags =
     List.concat_map (fun (uri, ds) ->
         let path = display_path registry uri in
@@ -92,7 +94,7 @@ let diagnostics { registry; _ } args =
   in
   match diags with
   | [] ->
-      Fmt.str "SuperBOL reports no problems %s." scope
+      Fmt.str "SuperBOL reports no problems %s.\n" scope
   | diags ->
       let count sev =
         List.length (List.filter (fun (_, (d: Diagnostic.t)) ->
@@ -132,7 +134,8 @@ let definition ~with_editor:_ =
                          column.  Use it after editing COBOL code to check that \
                          it is still valid, or to find what to fix.  Without a \
                          file, it lists the problems of every COBOL file of \
-                         the workspace that SuperBOL has analyzed.";
+                         the workspace that SuperBOL has analyzed, and tells \
+                         how many of the programs of the workspace that is.";
     input_schema = schema [
         file_path_property () ~default:"every analyzed file of the workspace";
       ];

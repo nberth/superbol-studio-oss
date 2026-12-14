@@ -50,11 +50,15 @@ val definitions
     described by its input schema).  Tools that work on a given file (outline
     and control flow) need that file to be open: unless [open_files] holds (it
     does not by default), they fail otherwise; if it holds, they open it from
-    disk (see {!Cobol_lsp.Server.open_from_disk}), and close it once done.  Also
-    gives the resulting server, that may have loaded some projects. *)
+    disk (see {!Cobol_lsp.Server.open_from_disk}), and close it once done.
+    [with_editor] (defaults to [true]) tells whether tools run for an editor, as
+    in {!definitions}: it bears on the advice outputs give, e.g. on how to
+    analyze files that are not yet analyzed.  Also gives the resulting server,
+    that may have loaded some projects. *)
 val call
   : ?extensions: extensions
   -> ?open_files: bool
+  -> ?with_editor: bool
   -> Cobol_lsp.Server.t
   -> name: string
   -> arguments: (string * Yojson.Safe.t) list

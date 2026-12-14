@@ -68,6 +68,28 @@ let document_keys ~project ~filename ~contents ~language_id =
     ANALYSIS.slot ~label:"lsp-document" keys
   end (ANALYSIS.keys ~overrides ~filename ~contents project)
 
+(* --- Memoized symbols --- *)
+
+(* Symbols retrieved for files that are not open, by absolute filename.  Each is
+   retrieved again whenever the file changes on disk, or the project it was
+   retrieved for is replaced (e.g. upon reloading its configuration).  Changes
+   to the copybooks it depends upon go unnoticed until then.
+
+   Misses are remembered for a little while only, so that symbols stored in the
+   meantime (by the CLI, or upon closing the document) are noticed.  Copybooks,
+   that never have symbols of their own, are not misses. *)
+type memo =
+  {
+    memo_project: Lsp_project.t;
+    memo_stamp: float * int;                                   (* mtime, size *)
+    memo_copybook: bool;
+    memo_symbols: Lsp_workspace_symbols.t option;
+    memo_time: float;
+  }
+
+let symbols_memo: (string, memo) Hashtbl.t = Hashtbl.create 17
+let miss_lifetime = 30.
+
 (* --- Saving --- *)
 
 (* Keyed on what the editor is showing, which is what the cached artifacts were
@@ -111,6 +133,8 @@ let store_document ~cache ~project ~with_semantic_tokens doc =
           Option.iter (SEMTOKS.store cache ~keys ~label:filename) semtoks;
           Lsp_workspace_symbols.store_for_analysis cache ~keys ~label:filename
             ~filename:absolute ~fresh:(Option.is_some witnesses) analysis;
+          (* So that a miss remembered for the file does not outlive them. *)
+          Hashtbl.remove symbols_memo absolute;
           CACHED_DIAGS.store_for_analysis cache ~keys ~label:filename
             ~fresh:(Option.is_some witnesses) analysis;
           Some filename
@@ -272,24 +296,11 @@ let read_source_file project filename =
 
 (* --- Workspace symbols --- *)
 
-(* Symbols retrieved for files that are not open, by absolute filename.  Each is
-   retrieved again whenever the file changes on disk, or the project it was
-   retrieved for is replaced (e.g. upon reloading its configuration).  Changes
-   to the copybooks it depends upon go unnoticed until then.
 
-   Misses are remembered for a little while only, so that symbols stored in the
-   meantime (by the CLI, or upon closing the document) are noticed. *)
-type memo =
-  {
-    memo_project: Lsp_project.t;
-    memo_stamp: float * int;                                   (* mtime, size *)
-    memo_symbols: Lsp_workspace_symbols.t option;
-    memo_time: float;
-  }
-
-let symbols_memo: (string, memo) Hashtbl.t = Hashtbl.create 17
-let miss_lifetime = 30.
-
+(* [lookup_symbols ~cache ~config ~resolve ~now project filename] gives
+   [Some (copybook, symbols)], where [copybook] tells whether [filename] is a
+   copybook, and [symbols] are its cached symbols, if any; or [None] if
+   [filename] cannot be read. *)
 let lookup_symbols ~cache ~config ~resolve ~now project filename =
   let platform = Lsp_platform.record in
   match platform.stat_file filename with
@@ -299,44 +310,84 @@ let lookup_symbols ~cache ~config ~resolve ~now project filename =
   | Some { file_mtime; file_size; _ } ->
       let stamp = file_mtime, file_size in
       match Hashtbl.find_opt symbols_memo filename with
-      | Some { memo_project; memo_stamp; memo_symbols; memo_time }
+      | Some { memo_project; memo_stamp; memo_copybook; memo_symbols; memo_time }
         when memo_project == project && memo_stamp = stamp &&
-             (Option.is_some memo_symbols || now -. memo_time < miss_lifetime) ->
-          memo_symbols
+             (memo_copybook || Option.is_some memo_symbols ||
+              now -. memo_time < miss_lifetime) ->
+          Some (memo_copybook, memo_symbols)
       | _ ->
-          let symbols =
-            match read_source_file project filename with
-            | exception Sys_error _ ->
-                None
-            | contents ->
-                let keys = ANALYSIS.document_keys config ~filename ~contents in
-                Lsp_workspace_symbols.lookup cache ~keys ~resolve
-          in
-          Hashtbl.replace symbols_memo filename
-            { memo_project = project; memo_stamp = stamp;
-              memo_symbols = symbols; memo_time = now };
-          symbols
+          match read_source_file project filename with
+          | exception Sys_error _ ->
+              Hashtbl.remove symbols_memo filename;
+              None
+          | contents ->
+              (* As in the cache, without overrides. *)
+              let copybook =
+                ANALYSIS.detect_copybook ~platform ~filename ~contents project
+              in
+              let symbols =
+                if copybook then None else
+                  let keys = ANALYSIS.document_keys config ~filename ~contents in
+                  Lsp_workspace_symbols.lookup cache ~keys ~resolve
+              in
+              Hashtbl.replace symbols_memo filename
+                { memo_project = project; memo_stamp = stamp;
+                  memo_copybook = copybook; memo_symbols = symbols;
+                  memo_time = now };
+              Some (copybook, symbols)
 
-let workspace_symbols ~params ~except project =
+(* [Some (filename, copybook, symbols)] for each source file of [project] that
+   [except] does not hold and that can be read; see {!lookup_symbols}.  [None]
+   if the configuration of [project] is invalid. *)
+let source_file_symbols ~params ~except project =
   let cache = cache_for ~config:params.config ~rootdir:(Lsp_project.rootdir project) in
   (* Files that are not open are analyzed without overrides (as the [languageId]
      of documents is only known once opened). *)
   match ANALYSIS.config_inputs project with
   | None ->
-      Seq.empty
+      None
   | Some config ->
       let resolve =
         Superbol_cache.Recorder.resolver ~platform:Lsp_platform.record ()
       in
       let now = Lsp_platform.record.now () in
-      Superbol_project.Walk.source_files project ~platform:Lsp_platform.record
-        ~layout:params.config.lsp_project_layout |>
-      List.to_seq |>
-      Seq.filter (fun filename -> not (except filename)) |>
+      Option.some @@
       Seq.filter_map begin fun filename ->
-        Option.map (fun symbols -> Lsp.Uri.of_path filename, symbols) @@
+        Option.map (fun (copybook, symbols) -> filename, copybook, symbols) @@
         lookup_symbols ~cache ~config ~resolve ~now project filename
-      end
+      end @@
+      Seq.filter (fun filename -> not (except filename)) @@
+      List.to_seq @@
+      Superbol_project.Walk.source_files project ~platform:Lsp_platform.record
+        ~layout:params.config.lsp_project_layout
+
+let workspace_symbols ~params ~except project =
+  match source_file_symbols ~params ~except project with
+  | None ->
+      Seq.empty
+  | Some files ->
+      Seq.filter_map begin fun (filename, _, symbols) ->
+        Option.map (fun symbols -> Lsp.Uri.of_path filename, symbols) symbols
+      end files
+
+type coverage =
+  {
+    programs: int;
+    analyzed: int;
+  }
+
+let coverage ~params ~except project =
+  match source_file_symbols ~params ~except project with
+  | None ->
+      None
+  | Some files ->
+      Option.some @@
+      Seq.fold_left begin fun ({ programs; analyzed } as acc) -> function
+        | _, true, _ -> acc
+        | _, false, symbols ->
+            { programs = programs + 1;
+              analyzed = analyzed + Bool.to_int (Option.is_some symbols) }
+      end { programs = 0; analyzed = 0 } files
 
 (* --- Diagnostics --- *)
 

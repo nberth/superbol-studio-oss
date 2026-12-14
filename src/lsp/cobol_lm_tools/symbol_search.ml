@@ -36,7 +36,7 @@ let describe_symbol_kind (s: SymbolInformation.t) =
 
 let default_symbol_limit = 50
 
-let find_symbol { registry; _ } args =
+let find_symbol ({ registry; _ } as env) args =
   let query = match string_arg "query" args with
     | None | Some "" -> fail "No query was given."
     | Some q -> q
@@ -44,9 +44,10 @@ let find_symbol { registry; _ } args =
   let limit =
     Option.value ~default:default_symbol_limit (int_arg "limit" args) |> max 1
   in
+  with_coverage env @@
   match Server.workspace_symbols registry ~query ~limit:(limit + 1) with
   | [] ->
-      Fmt.str "No symbol matches %S." query
+      Fmt.str "No symbol matches %S.\n" query
   | symbols ->
       let buf = Buffer.create 4096 in
       let ppf = Fmt.with_buffer buf in
@@ -85,7 +86,8 @@ let definition ~with_editor:_ =
                          letters of the query only need to appear in order \
                          (e.g. `CALCTX` matches `CALC-TAX`).  Only files that \
                          are open or that SuperBOL has already analyzed are \
-                         searched.";
+                         searched; the output tells how many of the programs \
+                         of the workspace that is.";
     input_schema = schema ~required:["query"] [
         "query", "string",
         "Name, or part of a name, of the symbols to look for.";
