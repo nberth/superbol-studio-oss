@@ -12,7 +12,8 @@ COBOL programs, from what its LSP server knows of them:
 * **project settings**: dialect, source format, and where copybooks are;
 * **control flow** between the paragraphs and sections of a program;
 * **references**: where a data item, paragraph, or section of a program is
-  defined and used, including in the copybooks it includes.
+  defined and used, including in the copybooks it includes, with the section,
+  PICTURE, USAGE, size, and position of data items.
 
 Outputs are text meant for language models: agents can use these tools instead
 of reading whole files, which COBOL programs make costly.

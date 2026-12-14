@@ -3,7 +3,7 @@
 ## [_] Next release
 
 ### Added
-- Tool for AI agents that finds where a data item, paragraph, or section of a COBOL program is defined and used, including in copybooks (`#cobolReferences`) [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
+- Tool for AI agents that finds where a data item, paragraph, or section of a COBOL program is defined and used, including in copybooks, with the section, PICTURE, USAGE, size, and position of data items (`#cobolReferences`) [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Count of the COBOL programs of the workspace that the symbol search (`#cobolSymbol`) and problems (`#cobolProblems`) tools for AI agents cover, so that agents can tell when results may be incomplete because some files have not been analyzed yet [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Tools for AI agents in VS Code (e.g. Copilot in agent mode): outline of COBOL programs (`#cobolOutline`), symbol search (`#cobolSymbol`), problems (`#cobolProblems`), project settings (`#cobolSettings`), and control flow (`#cobolControlFlow`) [#???](https://github.com/OCamlPro/superbol-studio-oss/pull/???)
 - Proposal of a file name based on the `PROGRAM-ID` when saving an untitled COBOL document [#747](https://github.com/OCamlPro/superbol-studio-oss/pull/747)

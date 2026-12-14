@@ -53,8 +53,28 @@ type found =
     kind: string;
     full_qn: Cobol_ptree.qualname;
     definitions: Location.t list;
+    description: string list;        (** lines describing a data item, if any *)
+    group: bool;                                     (** whether a group item *)
     uses: Cobol_common.Srcloc.srcloc list;
   }
+
+(** Lines of the plain text description of the data item [qn] of [cu]. *)
+let describe_data_definition qn (cu: Cobol_unit.Types.cobol_unit) =
+  match Cobol_unit.Resolver_map.find qn cu.unit_data.data_items.named with
+  | def ->
+      Pretty.to_string "@[<v>%a@]"
+        Data_info_printer.pp_plain_description def |>
+      String.split_on_char '\n' |>
+      List.map String.trim |>
+      List.filter (( <> ) "")
+  | exception (Not_found | Cobol_unit.Resolver_map.Ambiguous _) ->
+      []
+
+let is_group_item qn (cu: Cobol_unit.Types.cobol_unit) =
+  match Cobol_unit.Resolver_map.find qn cu.unit_data.data_items.named with
+  | Data_field { def = { payload = { field_layout = Struct_field _; _ }; _ };
+                 _ } -> true
+  | _ | exception (Not_found | Cobol_unit.Resolver_map.Ambiguous _) -> false
 
 let describe_data_item qn (cu: Cobol_unit.Types.cobol_unit) =
   match Cobol_unit.Resolver_map.find qn cu.unit_data.data_items.named with
@@ -74,8 +94,9 @@ let describe_procedure qn (cu: Cobol_unit.Types.cobol_unit) =
     data name first, and then as a procedure name. *)
 let resolve_in_unit loc_translator qn (cu: Cobol_unit.Types.cobol_unit) refs =
   let cu_name = ~&(cu.unit_name) in
-  let found ~kind ~definitions ~uses full_qn =
-    Ok { cu_name; kind; full_qn; definitions; uses }
+  let found ~kind ~definitions ?(description = []) ?(group = false) ~uses
+      full_qn =
+    Ok { cu_name; kind; full_qn; definitions; description; group; uses }
   in
   match References.resolve_data_qn qn cu with
   | Ok full_qn ->
@@ -83,6 +104,8 @@ let resolve_in_unit loc_translator qn (cu: Cobol_unit.Types.cobol_unit) refs =
         ~kind:(describe_data_item full_qn cu)
         ~definitions:(References.data_definition loc_translator
                         ~allow_notifications:false full_qn cu)
+        ~description:(describe_data_definition full_qn cu)
+        ~group:(is_group_item full_qn cu)
         ~uses:(match refs with
             | None -> []
             | Some refs -> References.data_references refs full_qn)
@@ -102,7 +125,7 @@ let resolve_in_unit loc_translator qn (cu: Cobol_unit.Types.cobol_unit) refs =
             | Unknown, Unknown -> References.Unknown)
 
 let render_references env ~doc ~loc_translator ppf
-    { cu_name; kind; full_qn; definitions; uses } =
+    { cu_name; kind; full_qn; definitions; description; group; uses } =
   let registry = env.registry in
   let project = doc.Document.project in
   let source_line = source_line env in
@@ -118,6 +141,10 @@ let render_references env ~doc ~loc_translator ppf
   (match List.map line_of definitions with
    | [] -> ()
    | defs -> Fmt.pf ppf "Definition:@\n%a" Fmt.(list ~sep:nop pp_line) defs);
+  (match description with
+   | [] -> ()
+   | lines -> Fmt.pf ppf "Description:@\n%a"
+                Fmt.(list ~sep:nop (string ++ any "@\n")) lines);
   let uses =
     List.map (fun loc -> line_of (loc_translator.Position.location_of_srcloc loc))
       uses |>
@@ -148,7 +175,10 @@ let render_references env ~doc ~loc_translator ppf
          pp_lines lines);
   let omitted = List.length uses - !shown in
   if omitted > 0 then
-    Fmt.pf ppf "... %d more %s omitted.@\n" omitted (plural omitted "line")
+    Fmt.pf ppf "... %d more %s omitted.@\n" omitted (plural omitted "line");
+  if group then
+    Fmt.pf ppf "Uses of its subordinate items are not included: look them up \
+                by name (see `cobolOutline` for their names).@\n"
 
 let references env args =
   let uri = required_file_uri env.registry args in
@@ -233,8 +263,12 @@ let definition ~with_editor =
                          copybooks.  Gives the fully qualified name and kind of \
                          what the name designates, and the 1-based line and \
                          text of its definition and of every line that uses \
-                         it; uses of a group item include its uses as a \
-                         qualifier (e.g. `X IN GROUP`).  Use it before \
+                         it.  For data items, it also gives their section \
+                         (e.g. LINKAGE), PICTURE and USAGE, size, position in \
+                         their record, OCCURS, and REDEFINES, so that there is \
+                         no need to read the DATA DIVISION to know whether a \
+                         change fits.  Uses of a group item include its uses \
+                         as a qualifier (e.g. `X IN GROUP`).  Use it before \
                          changing or removing an item, to know what depends on \
                          it.  It only covers the program in the given file and \
                          the copybooks it includes, not other programs.  When \

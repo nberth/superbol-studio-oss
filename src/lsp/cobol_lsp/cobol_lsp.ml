@@ -36,6 +36,7 @@ module Document_symbol = Lsp_document_symbol
 module Cfg = Lsp_cfg
 module Position = Lsp_position
 module References = Lsp_references
+module Data_info_printer = Lsp_data_info_printer
 module Diagnostics = Lsp_diagnostics
 module Request = Lsp_request
 module Lookup = Lsp_lookup
